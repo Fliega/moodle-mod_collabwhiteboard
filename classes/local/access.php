@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\local;
 
-
 use stdClass;
 
 /**

@@ -23,6 +23,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable max-len */
+
 import {h, icon, initials, ago, debounce} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import * as Api from 'mod_collabwhiteboard/api';
@@ -52,11 +54,11 @@ export class Panels {
 
     build() {
         const t = this.t;
-        this.title = h('h2', {class: 'cwb-drawer-title'});
-        this.body = h('div', {class: 'cwb-drawer-body'});
-        this.drawer = h('aside', {class: 'cwb-drawer cwb-card', hidden: true, 'aria-label': t('panel')}, [
-            h('div', {class: 'cwb-drawer-head'}, [this.title,
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.close()}, [icon('fa-xmark')])]),
+        this.title = h('h2', {"class": 'cwb-drawer-title'});
+        this.body = h('div', {"class": 'cwb-drawer-body'});
+        this.drawer = h('aside', {"class": 'cwb-drawer cwb-card', hidden: true, 'aria-label': t('panel')}, [
+            h('div', {"class": 'cwb-drawer-head'}, [this.title,
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.close()}, [icon('fa-xmark')])]),
             this.body,
         ]);
         this.ui.ui.appendChild(this.drawer);
@@ -125,9 +127,9 @@ export class Panels {
                 stats.set(r.u, (stats.get(r.u) || 0) + 1);
             }
         }
-        const person = (id, name, color, extra, you) => h('li', {class: 'cwb-person'}, [
-            h('span', {class: 'cwb-avatar', style: {background: color}, text: initials(name)}),
-            h('span', {class: 'cwb-pname'}, [h('strong', {text: name + (you ? ' (' + t('you') + ')' : '')}), h('small', {class: 'text-muted', text: extra.text || ''})]),
+        const person = (id, name, color, extra, you) => h('li', {"class": 'cwb-person'}, [
+            h('span', {"class": 'cwb-avatar', style: {background: color}, text: initials(name)}),
+            h('span', {"class": 'cwb-pname'}, [h('strong', {text: name + (you ? ' (' + t('you') + ')' : '')}), h('small', {"class": 'text-muted', text: extra.text || ''})]),
             extra.action || null,
         ]);
         const mine = person(B.me.id, B.me.name, B.me.color, {text: t('items_n', stats.get(B.me.id) || 0)}, true);
@@ -144,20 +146,20 @@ export class Panels {
                 bits.push(t('idle'));
             }
             bits.push(t('items_n', stats.get(p.id) || 0));
-            const follow = h('button', {type: 'button', class: 'btn btn-sm ' + (B.following === p.id ? 'btn-primary' : 'btn-outline-secondary'),
+            const follow = h('button', {type: 'button', "class": 'btn btn-sm ' + (B.following === p.id ? 'btn-primary' : 'btn-outline-secondary'),
                 text: B.following === p.id ? t('unfollow') : t('follow'), onclick: () => B.follow(B.following === p.id ? 0 : p.id)});
             rows.push(person(p.id, p.name, p.color, {text: bits.join(' · '), action: follow}, false));
         }
         const others = [...stats.keys()].filter((id) => id !== B.me.id && !B.people.has(id));
-        const kids = [h('div', {class: 'cwb-sectionhead', text: t('online_n', B.people.size + 1)}), h('ul', {class: 'cwb-list'}, rows)];
+        const kids = [h('div', {"class": 'cwb-sectionhead', text: t('online_n', B.people.size + 1)}), h('ul', {"class": 'cwb-list'}, rows)];
         if (B.manage) {
-            kids.push(h('div', {class: 'cwb-actions'}, [
-                h('button', {type: 'button', class: 'btn btn-sm btn-primary', onclick: () => B.summon(), text: t('summon')}),
+            kids.push(h('div', {"class": 'cwb-actions'}, [
+                h('button', {type: 'button', "class": 'btn btn-sm btn-primary', onclick: () => B.summon(), text: t('summon')}),
             ]));
         }
         if (others.length) {
-            kids.push(h('div', {class: 'cwb-sectionhead', text: t('contributors')}));
-            kids.push(h('ul', {class: 'cwb-list'}, others.map((id) => {
+            kids.push(h('div', {"class": 'cwb-sectionhead', text: t('contributors')}));
+            kids.push(h('ul', {"class": 'cwb-list'}, others.map((id) => {
                 const u = B.users[id] || {n: '?', c: '#adb5bd'};
                 return person(id, u.n, u.c, {text: t('items_n', stats.get(id) || 0)}, false);
             })));
@@ -171,33 +173,33 @@ export class Panels {
         const filter = this.cfilter || 'open';
         const all = B.doc.list().filter((r) => r.t === 'comment');
         const shown = all.filter((r) => filter === 'all' || (filter === 'open' ? !r.d.rs : !!r.d.rs));
-        const tabs = h('div', {class: 'cwb-segment', role: 'tablist'}, ['open', 'resolved', 'all'].map((f) => h('button', {type: 'button', role: 'tab',
-            'aria-selected': f === filter ? 'true' : 'false', class: f === filter ? 'on' : '', text: t('filter_' + f), onclick: () => {
+        const tabs = h('div', {"class": 'cwb-segment', role: 'tablist'}, ['open', 'resolved', 'all'].map((f) => h('button', {type: 'button', role: 'tab',
+            'aria-selected': f === filter ? 'true' : 'false', "class": f === filter ? 'on' : '', text: t('filter_' + f), onclick: () => {
                 this.cfilter = f;
                 this.commentsPanel();
             }})));
-        const list = shown.length ? h('ul', {class: 'cwb-list'}, shown.map((r) => {
+        const list = shown.length ? h('ul', {"class": 'cwb-list'}, shown.map((r) => {
             const replies = (B.doc.derived().replies.get(r.id) || []).length;
             const u = B.users[r.u] || {n: '?', c: '#adb5bd'};
-            return h('li', {}, [h('button', {type: 'button', class: 'cwb-rowbtn', onclick: () => {
+            return h('li', {}, [h('button', {type: 'button', "class": 'cwb-rowbtn', onclick: () => {
                 B.tools.select([r.id]);
                 B.centerOn(r);
                 this.ui.openComment(r.id, false);
             }}, [
-                h('span', {class: 'cwb-avatar', style: {background: u.c}, text: initials(u.n)}),
-                h('span', {class: 'cwb-pname'}, [h('strong', {text: u.n}), h('span', {class: 'cwb-excerpt', text: (r.d.tx || t('comment_empty')).slice(0, 140)}),
-                    replies ? h('small', {class: 'text-muted', text: t('replies_n', replies)}) : null]),
+                h('span', {"class": 'cwb-avatar', style: {background: u.c}, text: initials(u.n)}),
+                h('span', {"class": 'cwb-pname'}, [h('strong', {text: u.n}), h('span', {"class": 'cwb-excerpt', text: (r.d.tx || t('comment_empty')).slice(0, 140)}),
+                    replies ? h('small', {"class": 'text-muted', text: t('replies_n', replies)}) : null]),
             ])]);
-        })) : h('p', {class: 'cwb-empty', text: t('no_comments')});
+        })) : h('p', {"class": 'cwb-empty', text: t('no_comments')});
         this.body.replaceChildren(tabs, list);
     }
 
     outlinePanel() {
         const t = this.t;
-        this.searchBox = h('input', {type: 'search', class: 'form-control form-control-sm', placeholder: t('search_board'), 'aria-label': t('search_board'),
+        this.searchBox = h('input', {type: 'search', "class": 'form-control form-control-sm', placeholder: t('search_board'), 'aria-label': t('search_board'),
             oninput: () => this.outlineResults()});
-        this.results = h('div', {class: 'cwb-results'});
-        this.body.replaceChildren(h('div', {class: 'cwb-search'}, [this.searchBox]), this.results);
+        this.results = h('div', {"class": 'cwb-results'});
+        this.body.replaceChildren(h('div', {"class": 'cwb-search'}, [this.searchBox]), this.results);
         this.outlineResults();
     }
 
@@ -210,17 +212,17 @@ export class Panels {
         const label = (r) => String(r.d.tt || r.d.tx || r.d.ur || '').replace(/\s+/g, ' ');
         if (!q) {
             const frames = rows.filter((r) => r.t === 'frame').sort((a, b) => (a.d.y - b.d.y) || (a.d.x - b.d.x));
-            items.push(h('div', {class: 'cwb-sectionhead', text: t('frames')}));
+            items.push(h('div', {"class": 'cwb-sectionhead', text: t('frames')}));
             if (!frames.length) {
-                items.push(h('p', {class: 'cwb-empty', text: t('no_frames')}));
+                items.push(h('p', {"class": 'cwb-empty', text: t('no_frames')}));
             }
             frames.forEach((r) => items.push(this.hit(r, label(r) || t('frame_untitled'), 'fa-border-all')));
             const stickies = rows.filter((r) => r.t === 'sticky').length;
-            items.push(h('div', {class: 'cwb-sectionhead', text: t('summary')}));
-            items.push(h('p', {class: 'text-muted small', text: t('summary_text', {items: rows.length, stickies, comments: rows.filter((r) => r.t === 'comment').length})}));
+            items.push(h('div', {"class": 'cwb-sectionhead', text: t('summary')}));
+            items.push(h('p', {"class": 'text-muted small', text: t('summary_text', {items: rows.length, stickies, comments: rows.filter((r) => r.t === 'comment').length})}));
         } else {
             const found = rows.filter((r) => label(r).toLowerCase().includes(q) || ((B.users[r.u] || {n: ''}).n.toLowerCase().includes(q) && !B.set.an));
-            items.push(h('div', {class: 'cwb-sectionhead', text: t('results_n', found.length)}));
+            items.push(h('div', {"class": 'cwb-sectionhead', text: t('results_n', found.length)}));
             found.slice(0, 80).forEach((r) => items.push(this.hit(r, label(r) || t('type_' + r.t), 'fa-magnifying-glass')));
         }
         this.results.replaceChildren(...items);
@@ -229,24 +231,24 @@ export class Panels {
     hit(row, text, ic) {
         const B = this.B;
         const u = B.users[row.u];
-        return h('button', {type: 'button', class: 'cwb-rowbtn', onclick: () => {
+        return h('button', {type: 'button', "class": 'cwb-rowbtn', onclick: () => {
             B.tools.select([row.id]);
             B.zoomFit(false, [row]);
             if (B.R.view.z > 1.2) {
                 B.zoomTo(1.2);
             }
-        }}, [icon(ic), h('span', {class: 'cwb-pname'}, [h('span', {class: 'cwb-excerpt', text: text.slice(0, 120)}), u && !B.set.an ? h('small', {class: 'text-muted', text: u.n}) : null])]);
+        }}, [icon(ic), h('span', {"class": 'cwb-pname'}, [h('span', {"class": 'cwb-excerpt', text: text.slice(0, 120)}), u && !B.set.an ? h('small', {"class": 'text-muted', text: u.n}) : null])]);
     }
 
     async historyPanel() {
         const B = this.B;
         const t = this.t;
-        this.body.replaceChildren(h('p', {class: 'cwb-empty', text: t('loading')}));
+        this.body.replaceChildren(h('p', {"class": 'cwb-empty', text: t('loading')}));
         let list;
         try {
             list = await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'list');
         } catch (e) {
-            this.body.replaceChildren(h('p', {class: 'cwb-empty', text: (e && e.message) || t('failed')}));
+            this.body.replaceChildren(h('p', {"class": 'cwb-empty', text: (e && e.message) || t('failed')}));
             return;
         }
         if (this.current !== 'history') {
@@ -254,26 +256,26 @@ export class Panels {
         }
         const kids = [];
         if (B.manage) {
-            const input = h('input', {type: 'text', class: 'form-control form-control-sm', placeholder: t('version_name'), maxlength: 80, 'aria-label': t('version_name')});
-            kids.push(h('div', {class: 'cwb-savever'}, [input, h('button', {type: 'button', class: 'btn btn-sm btn-primary', text: t('save_version'), onclick: async () => {
+            const input = h('input', {type: 'text', "class": 'form-control form-control-sm', placeholder: t('version_name'), maxlength: 80, 'aria-label': t('version_name')});
+            kids.push(h('div', {"class": 'cwb-savever'}, [input, h('button', {type: 'button', "class": 'btn btn-sm btn-primary', text: t('save_version'), onclick: async() => {
                 await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'save', 0, input.value.trim());
                 this.ui.toast(t('version_saved'), 'success');
                 this.historyPanel();
             }})]));
         }
-        kids.push(list.length ? h('ul', {class: 'cwb-list'}, list.map((s) => h('li', {class: 'cwb-version'}, [
-            h('span', {class: 'cwb-pname'}, [h('strong', {text: s.name || (s.auto ? t('autosaved') : t('version'))}),
-                h('small', {class: 'text-muted', text: t('version_info', {ago: ago(s.time, B.sync.serverNow()), items: s.count})})]),
-            B.manage ? h('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', text: t('restore'), onclick: () => this.confirm(t('restore_q'), async () => {
+        kids.push(list.length ? h('ul', {"class": 'cwb-list'}, list.map((s) => h('li', {"class": 'cwb-version'}, [
+            h('span', {"class": 'cwb-pname'}, [h('strong', {text: s.name || (s.auto ? t('autosaved') : t('version'))}),
+                h('small', {"class": 'text-muted', text: t('version_info', {ago: ago(s.time, B.sync.serverNow()), items: s.count})})]),
+            B.manage ? h('button', {type: 'button', "class": 'btn btn-sm btn-outline-secondary', text: t('restore'), onclick: () => this.confirm(t('restore_q'), async() => {
                 await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'restore', s.id);
                 B.sync.schedule(0);
                 this.ui.toast(t('version_restored'), 'success');
             })}) : null,
-            B.manage ? h('button', {type: 'button', class: 'cwb-iconbtn danger', title: t('delete'), 'aria-label': t('delete'), onclick: async () => {
+            B.manage ? h('button', {type: 'button', "class": 'cwb-iconbtn danger', title: t('delete'), 'aria-label': t('delete'), onclick: async() => {
                 await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'delete', s.id);
                 this.historyPanel();
             }}, [icon('fa-trash')]) : null,
-        ]))) : h('p', {class: 'cwb-empty', text: t('no_versions')}));
+        ]))) : h('p', {"class": 'cwb-empty', text: t('no_versions')}));
         this.body.replaceChildren(...kids);
     }
 
@@ -304,17 +306,17 @@ export class Panels {
         this.ui.closeMenus();
         const t = this.t;
         const id = 'cwb-dlg-' + Math.random().toString(36).slice(2, 7);
-        const foot = buttons.map((b) => h('button', {type: 'button', class: 'btn ' + (b.primary ? 'btn-primary' : 'btn-secondary'), text: b.text, onclick: async () => {
+        const foot = buttons.map((b) => h('button', {type: 'button', "class": 'btn ' + (b.primary ? 'btn-primary' : 'btn-secondary'), text: b.text, onclick: async() => {
             const res = b.onclick ? await b.onclick() : undefined;
             if (res !== false) {
                 this.closeModal();
             }
         }}));
-        const el = h('div', {class: 'cwb-modal'}, [h('div', {class: 'cwb-dialog cwb-card' + (opts.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id}, [
-            h('div', {class: 'cwb-dhead'}, [h('h2', {id, text: title}),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.closeModal()}, [icon('fa-xmark')])]),
-            h('div', {class: 'cwb-dbody'}, Array.isArray(body) ? body : [body]),
-            foot.length ? h('div', {class: 'cwb-dfoot'}, foot) : null,
+        const el = h('div', {"class": 'cwb-modal'}, [h('div', {"class": 'cwb-dialog cwb-card' + (opts.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id}, [
+            h('div', {"class": 'cwb-dhead'}, [h('h2', {id, text: title}),
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.closeModal()}, [icon('fa-xmark')])]),
+            h('div', {"class": 'cwb-dbody'}, Array.isArray(body) ? body : [body]),
+            foot.length ? h('div', {"class": 'cwb-dfoot'}, foot) : null,
         ])]);
         el.addEventListener('pointerdown', (e) => {
             if (e.target === el) {
@@ -351,7 +353,7 @@ export class Panels {
     }
 
     prompt(title, value, onok) {
-        const input = h('input', {type: 'text', class: 'form-control', value, maxlength: 120, 'data-autofocus': '', 'aria-label': title});
+        const input = h('input', {type: 'text', "class": 'form-control', value, maxlength: 120, 'data-autofocus': '', 'aria-label': title});
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -380,14 +382,14 @@ export class Panels {
         const B = this.B;
         const t = this.t;
         const strings = new Proxy({}, {get: (o, k) => t('tpl_' + String(k))});
-        const grid = h('div', {class: 'cwb-tplgrid'}, TEMPLATES.map((tpl) => h('button', {type: 'button', class: 'cwb-tpl', onclick: () => {
+        const grid = h('div', {"class": 'cwb-tplgrid'}, TEMPLATES.map((tpl) => h('button', {type: 'button', "class": 'cwb-tpl', onclick: () => {
             this.closeModal();
             const c = B.viewCenter();
             B.addTemplate(tpl, instantiate(tpl, strings, c[0], c[1]));
         }}, [
-            h('span', {class: 'cwb-tplicon', style: {background: tpl.colour}}, [icon(tpl.icon)]),
+            h('span', {"class": 'cwb-tplicon', style: {background: tpl.colour}}, [icon(tpl.icon)]),
             h('strong', {text: t('tplname_' + tpl.key)}),
-            h('span', {class: 'text-muted small', text: t('tpldesc_' + tpl.key)}),
+            h('span', {"class": 'text-muted small', text: t('tpldesc_' + tpl.key)}),
         ])));
         this.dialog(t('tool_templates'), grid, [{text: t('close')}], {wide: true});
     }
@@ -403,24 +405,24 @@ export class Panels {
         }
         const sel = B.tools.selected();
         const state = {format: 'png', scale: 2, transparent: false, only: selectionOnly && sel.length > 0, dark: B.R.dark};
-        const radio = (name, value, label, checked) => h('label', {class: 'cwb-opt'}, [
+        const radio = (name, value, label, checked) => h('label', {"class": 'cwb-opt'}, [
             h('input', {type: 'radio', name, value, checked: checked ? true : null, onchange: () => {
                 state[name] = name === 'scale' ? Number(value) : value;
             }}), h('span', {text: label}),
         ]);
-        const body = h('div', {class: 'cwb-form'}, [
+        const body = h('div', {"class": 'cwb-form'}, [
             h('fieldset', {}, [h('legend', {text: t('export_format')}),
                 radio('format', 'png', 'PNG', true), radio('format', 'svg', 'SVG', false), radio('format', 'pdf', 'PDF', false), radio('format', 'json', t('export_boardfile'), false)]),
             h('fieldset', {}, [h('legend', {text: t('export_scale')}), radio('scale', '1', '1×', false), radio('scale', '2', '2×', true), radio('scale', '3', '3×', false)]),
-            h('label', {class: 'cwb-opt'}, [h('input', {type: 'checkbox', onchange: (e) => {
+            h('label', {"class": 'cwb-opt'}, [h('input', {type: 'checkbox', onchange: (e) => {
                 state.transparent = e.target.checked;
             }}), h('span', {text: t('export_transparent')})]),
-            sel.length ? h('label', {class: 'cwb-opt'}, [h('input', {type: 'checkbox', checked: state.only ? true : null, onchange: (e) => {
+            sel.length ? h('label', {"class": 'cwb-opt'}, [h('input', {type: 'checkbox', checked: state.only ? true : null, onchange: (e) => {
                 state.only = e.target.checked;
             }}), h('span', {text: t('export_selection_only', sel.length)})]) : null,
         ]);
         const name = (B.cfg.name + ' ' + ((B.pages.find((p) => p.id === B.doc.pageid) || {}).title || '')).replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().replace(/\s+/g, '-').slice(0, 80) || 'board';
-        const run = async () => {
+        const run = async() => {
             const only = state.only ? new Set(sel.map((r) => r.id)) : null;
             const opts = {scale: state.scale, transparent: state.transparent, only, dark: state.dark};
             try {
@@ -437,7 +439,7 @@ export class Panels {
                 this.ui.toast(t('export_failed'), 'danger');
             }
         };
-        const copy = async () => {
+        const copy = async() => {
             try {
                 const only = state.only ? new Set(sel.map((r) => r.id)) : null;
                 const blob = await Exporter.png(B.R, null, {scale: 2, only, transparent: state.transparent});
@@ -449,7 +451,7 @@ export class Panels {
         };
         const buttons = [{text: t('close')}];
         if (navigator.clipboard && window.ClipboardItem) {
-            buttons.splice(0, 0, {text: t('copy_image'), onclick: async () => {
+            buttons.splice(0, 0, {text: t('copy_image'), onclick: async() => {
                 await copy();
                 return false;
             }});
@@ -461,8 +463,8 @@ export class Panels {
     importDialog() {
         const B = this.B;
         const t = this.t;
-        const input = h('input', {type: 'file', accept: '.json,application/json', class: 'form-control', 'data-autofocus': ''});
-        this.dialog(t('import'), [h('p', {text: t('import_help')}), input], [{text: t('cancel')}, {text: t('import'), primary: true, onclick: async () => {
+        const input = h('input', {type: 'file', accept: '.json,application/json', "class": 'form-control', 'data-autofocus': ''});
+        this.dialog(t('import'), [h('p', {text: t('import_help')}), input], [{text: t('cancel')}, {text: t('import'), primary: true, onclick: async() => {
             const f = input.files[0];
             if (!f) {
                 return false;
@@ -492,40 +494,40 @@ export class Panels {
             return;
         }
         const changes = {};
-        const sel = (key, label, options, current) => h('label', {class: 'cwb-field'}, [h('span', {text: label}), h('select', {class: 'form-select', onchange: (e) => {
+        const sel = (key, label, options, current) => h('label', {"class": 'cwb-field'}, [h('span', {text: label}), h('select', {"class": 'form-select', onchange: (e) => {
             changes[key] = isNaN(e.target.value) ? e.target.value : Number(e.target.value);
         }}, options.map(([v, l]) => h('option', {value: v, selected: String(v) === String(current) ? true : null, text: l})))]);
-        const sw = (key, label, current, help) => h('label', {class: 'cwb-switch'}, [h('input', {type: 'checkbox', class: 'form-check-input', checked: current ? true : null,
+        const sw = (key, label, current, help) => h('label', {"class": 'cwb-switch'}, [h('input', {type: 'checkbox', "class": 'form-check-input', checked: current ? true : null,
             onchange: (e) => {
                 changes[key] = e.target.checked ? 1 : 0;
-            }}), h('span', {}, [h('strong', {text: label}), help ? h('small', {class: 'text-muted d-block', text: help}) : null])]);
-        const act = (label, action, q, danger) => h('button', {type: 'button', class: 'btn btn-sm ' + (danger ? 'btn-outline-danger' : 'btn-outline-secondary'), text: label, onclick: () => {
-            this.confirm(q, async () => {
+            }}), h('span', {}, [h('strong', {text: label}), help ? h('small', {"class": 'text-muted d-block', text: help}) : null])]);
+        const act = (label, action, q, danger) => h('button', {type: 'button', "class": 'btn btn-sm ' + (danger ? 'btn-outline-danger' : 'btn-outline-secondary'), text: label, onclick: () => {
+            this.confirm(q, async() => {
                 const res = await B.admin(action);
                 if (res) {
                     this.ui.toast(action === 'reveal' ? t('revealed_n', res.count) : t('done'), 'success');
                 }
             });
         }});
-        const body = h('div', {class: 'cwb-form'}, [
+        const body = h('div', {"class": 'cwb-form'}, [
             sel('editmode', t('editmode'), [[0, t('editmode_everyone')], [1, t('editmode_own')], [2, t('editmode_view')]], B.set.em),
             sw('locked', t('set_lock'), B.set.lk, t('set_lock_help')),
             sw('votingopen', t('set_voting'), B.set.vo, t('set_voting_help')),
-            h('label', {class: 'cwb-field'}, [h('span', {text: t('maxvotes')}), h('input', {type: 'number', min: 1, max: 50, class: 'form-control', value: B.set.mv, onchange: (e) => {
+            h('label', {"class": 'cwb-field'}, [h('span', {text: t('maxvotes')}), h('input', {type: 'number', min: 1, max: 50, "class": 'form-control', value: B.set.mv, onchange: (e) => {
                 changes.maxvotes = Number(e.target.value);
             }})]),
             sel('background', t('background'), ['dots', 'grid', 'lines', 'plain', 'dark'].map((k) => [k, t('background_' + k)]), B.set.bg),
             sw('privatenotes', t('privatenotes'), B.set.pn, t('privatenotes_help')),
             sw('anonymous', t('anonymous'), B.set.an, t('anonymous_help')),
-            h('div', {class: 'cwb-sectionhead', text: t('set_tools')}),
-            h('div', {class: 'cwb-actions'}, [
+            h('div', {"class": 'cwb-sectionhead', text: t('set_tools')}),
+            h('div', {"class": 'cwb-actions'}, [
                 act(t('reveal_notes'), 'reveal', t('reveal_q')),
                 act(t('clear_votes'), 'clearvotes', t('clear_votes_q'), true),
                 act(t('clear_comments'), 'clearcomments', t('clear_comments_q'), true),
                 act(t('clear_page'), 'clear', t('clear_page_q'), true),
             ]),
         ]);
-        this.dialog(t('boardsettings'), body, [{text: t('cancel')}, {text: t('save'), primary: true, onclick: async () => {
+        this.dialog(t('boardsettings'), body, [{text: t('cancel')}, {text: t('save'), primary: true, onclick: async() => {
             if (Object.keys(changes).length) {
                 await B.admin('settings', changes);
             }
@@ -535,16 +537,16 @@ export class Panels {
     prefs() {
         const B = this.B;
         const t = this.t;
-        const sw = (key, label) => h('label', {class: 'cwb-switch'}, [h('input', {type: 'checkbox', class: 'form-check-input', checked: B.prefs[key] ? true : null,
+        const sw = (key, label) => h('label', {"class": 'cwb-switch'}, [h('input', {type: 'checkbox', "class": 'form-check-input', checked: B.prefs[key] ? true : null,
             onchange: (e) => {
                 B.prefs[key] = e.target.checked;
                 B.savePrefs();
             }}), h('span', {}, [h('strong', {text: label})])]);
-        const sel = (key, label, options) => h('label', {class: 'cwb-field'}, [h('span', {text: label}), h('select', {class: 'form-select', onchange: (e) => {
+        const sel = (key, label, options) => h('label', {"class": 'cwb-field'}, [h('span', {text: label}), h('select', {"class": 'form-select', onchange: (e) => {
             B.prefs[key] = e.target.value;
             B.savePrefs();
         }}, options.map(([v, l]) => h('option', {value: v, selected: B.prefs[key] === v ? true : null, text: l})))]);
-        this.dialog(t('prefs'), h('div', {class: 'cwb-form'}, [
+        this.dialog(t('prefs'), h('div', {"class": 'cwb-form'}, [
             sel('wheel', t('pref_wheel'), [['pan', t('pref_wheel_pan')], ['zoom', t('pref_wheel_zoom')]]),
             sel('board', t('pref_appearance'), [['auto', t('pref_auto')], ['light', t('pref_light')], ['dark', t('pref_dark')]]),
             sw('snap', t('pref_snap')), sw('guides', t('pref_guides')), sw('cursors', t('pref_cursors')), sw('authors', t('pref_authors')),
@@ -554,18 +556,18 @@ export class Panels {
 
     shortcuts() {
         const t = this.t;
-        const cols = SHORTCUTS.map(([head, rows]) => h('div', {class: 'cwb-sc'}, [h('h3', {text: t(head)}), h('dl', {}, rows.flatMap(([k, l]) => [
+        const cols = SHORTCUTS.map(([head, rows]) => h('div', {"class": 'cwb-sc'}, [h('h3', {text: t(head)}), h('dl', {}, rows.flatMap(([k, l]) => [
             h('dt', {}, k.split(' / ').map((x, i) => [i ? ' / ' : '', h('kbd', {text: x})]).flat()), h('dd', {text: t(l)})]))]));
-        this.dialog(t('shortcuts'), h('div', {class: 'cwb-shortcuts'}, cols), [{text: t('close'), primary: true}], {wide: true});
+        this.dialog(t('shortcuts'), h('div', {"class": 'cwb-shortcuts'}, cols), [{text: t('close'), primary: true}], {wide: true});
     }
 
     linkDialog(row) {
         const B = this.B;
         const t = this.t;
-        const url = h('input', {type: 'url', class: 'form-control', placeholder: 'https://', value: row ? row.d.ur : '', 'data-autofocus': '', 'aria-label': t('link_url')});
-        const title = h('input', {type: 'text', class: 'form-control', value: row ? row.d.tt || '' : '', maxlength: 200, 'aria-label': t('link_title')});
-        this.dialog(t('tool_link'), h('div', {class: 'cwb-form'}, [
-            h('label', {class: 'cwb-field'}, [h('span', {text: t('link_url')}), url]), h('label', {class: 'cwb-field'}, [h('span', {text: t('link_title')}), title]),
+        const url = h('input', {type: 'url', "class": 'form-control', placeholder: 'https://', value: row ? row.d.ur : '', 'data-autofocus': '', 'aria-label': t('link_url')});
+        const title = h('input', {type: 'text', "class": 'form-control', value: row ? row.d.tt || '' : '', maxlength: 200, 'aria-label': t('link_title')});
+        this.dialog(t('tool_link'), h('div', {"class": 'cwb-form'}, [
+            h('label', {"class": 'cwb-field'}, [h('span', {text: t('link_url')}), url]), h('label', {"class": 'cwb-field'}, [h('span', {text: t('link_title')}), title]),
         ]), [{text: t('cancel')}, {text: t('ok'), primary: true, onclick: () => {
             let v = url.value.trim();
             if (!v) {
@@ -604,10 +606,10 @@ export class Panels {
                 B.addTimer(secs);
             }
         };
-        const custom = h('input', {type: 'number', min: 1, max: 180, value: 5, class: 'form-control', style: {maxWidth: '6rem'}, 'aria-label': t('minutes')});
-        this.dialog(t('tool_timer'), h('div', {class: 'cwb-form'}, [
-            h('div', {class: 'cwb-presets'}, [1, 3, 5, 10, 15, 30].map((m) => h('button', {type: 'button', class: 'btn btn-outline-primary', text: t('minutes_n', m), onclick: () => pick(m * 60)}))),
-            h('div', {class: 'cwb-row'}, [custom, h('span', {text: t('minutes')}), h('button', {type: 'button', class: 'btn btn-primary', text: t('ok'), onclick: () => {
+        const custom = h('input', {type: 'number', min: 1, max: 180, value: 5, "class": 'form-control', style: {maxWidth: '6rem'}, 'aria-label': t('minutes')});
+        this.dialog(t('tool_timer'), h('div', {"class": 'cwb-form'}, [
+            h('div', {"class": 'cwb-presets'}, [1, 3, 5, 10, 15, 30].map((m) => h('button', {type: 'button', "class": 'btn btn-outline-primary', text: t('minutes_n', m), onclick: () => pick(m * 60)}))),
+            h('div', {"class": 'cwb-row'}, [custom, h('span', {text: t('minutes')}), h('button', {type: 'button', "class": 'btn btn-primary', text: t('ok'), onclick: () => {
                 pick(Math.max(1, Math.min(180, Number(custom.value) || 5)) * 60);
             }})]),
         ]), [{text: t('cancel')}]);
@@ -645,8 +647,8 @@ export class Panels {
             add(t('summon'), 'fa-people-arrows', () => B.summon());
         }
         B.pages.forEach((p, i) => add(t('goto_page', {n: i + 1, title: p.title}), 'fa-file', () => B.switchPage(p.id), t('cmd_page')));
-        const input = h('input', {type: 'search', class: 'form-control', placeholder: t('palette_placeholder'), 'aria-label': t('palette'), 'data-autofocus': ''});
-        const list = h('div', {class: 'cwb-plist', role: 'listbox'});
+        const input = h('input', {type: 'search', "class": 'form-control', placeholder: t('palette_placeholder'), 'aria-label': t('palette'), 'data-autofocus': ''});
+        const list = h('div', {"class": 'cwb-plist', role: 'listbox'});
         let items = [];
         let at = 0;
         const render = () => {
@@ -661,8 +663,8 @@ export class Panels {
                 });
             }
             at = Math.min(at, Math.max(0, items.length - 1));
-            list.replaceChildren(...items.map((c, i) => h('button', {type: 'button', role: 'option', class: 'cwb-pitem' + (i === at ? ' on' : ''), 'aria-selected': i === at ? 'true' : 'false',
-                onclick: () => run(c)}, [icon(c.ic), h('span', {class: 'cwb-mlabel', text: c.label}), h('small', {class: 'text-muted', text: c.hint})])));
+            list.replaceChildren(...items.map((c, i) => h('button', {type: 'button', role: 'option', "class": 'cwb-pitem' + (i === at ? ' on' : ''), 'aria-selected': i === at ? 'true' : 'false',
+                onclick: () => run(c)}, [icon(c.ic), h('span', {"class": 'cwb-mlabel', text: c.label}), h('small', {"class": 'text-muted', text: c.hint})])));
         };
         const run = (c) => {
             this.closeModal();

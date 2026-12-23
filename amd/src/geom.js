@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity */
+
+/* eslint-disable max-len, no-bitwise */
+
 export const BOX_TYPES = ['rect', 'ellipse', 'diamond', 'triangle', 'hexagon', 'star', 'text', 'sticky', 'image', 'frame', 'timer', 'link'];
 export const SHAPE_TYPES = ['rect', 'ellipse', 'diamond', 'triangle', 'hexagon', 'star'];
 export const PATH_TYPES = ['line', 'pen'];

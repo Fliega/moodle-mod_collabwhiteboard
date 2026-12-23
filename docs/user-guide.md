@@ -72,9 +72,9 @@ Press **Present**. Everyone who has the board open is invited to follow your vie
 
 ## Pages and history
 
-Use the plus in the page bar to add pages. Right-click a tab (or use its menu) to rename, move, duplicate or delete.
+Use the plus in the page bar to add pages. Right-click a tab (or use its menu) to rename, move, duplicate or delete. Learners can delete a page only when everything on it is their own; pages with items of others, private notes, locked items or versions saved by a teacher need a teacher.
 
-The clock icon opens the **history**. Save a version with a name, and restore it later. Moodle also saves one automatically before a board is cleared and at regular intervals while people work.
+The clock icon opens the **history**. Teachers save a version with a name, and restore it later. Moodle also saves one automatically before a board is cleared and at regular intervals while people work.
 
 ## Export
 

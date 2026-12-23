@@ -16,13 +16,13 @@
 
 namespace mod_collabwhiteboard\privacy;
 
-
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use mod_collabwhiteboard\local\board;
 
 /**
  * Privacy provider: what the whiteboard stores about people and how to export or delete it.
@@ -33,9 +33,9 @@ use core_privacy\local\request\writer;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\plugin\provider,
-        \core_privacy\local\request\core_userlist_provider {
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Describes the stored data.
      *
@@ -63,6 +63,7 @@ class provider implements
         $collection->add_database_table('collabwhiteboard_snap', [
             'userid' => 'privacy:metadata:snap:userid',
             'name' => 'privacy:metadata:snap:name',
+            'data' => 'privacy:metadata:snap:data',
             'timecreated' => 'privacy:metadata:snap:timecreated',
         ], 'privacy:metadata:snap');
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:files');
@@ -76,6 +77,7 @@ class provider implements
      * @return contextlist
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
+        global $DB;
         $contextlist = new contextlist();
         $sql = "SELECT DISTINCT ctx.id
                   FROM {context} ctx
@@ -83,9 +85,14 @@ class provider implements
                   JOIN {modules} m ON m.id = cm.module AND m.name = :modname
                   JOIN {collabwhiteboard} b ON b.id = cm.instance
                  WHERE EXISTS (SELECT 1 FROM {collabwhiteboard_el} e WHERE e.boardid = b.id AND e.userid = :u1)
-                    OR EXISTS (SELECT 1 FROM {collabwhiteboard_snap} s WHERE s.boardid = b.id AND s.userid = :u2)";
+                    OR EXISTS (SELECT 1 FROM {collabwhiteboard_snap} s WHERE s.boardid = b.id AND s.userid = :u2)
+                    OR EXISTS (SELECT 1 FROM {collabwhiteboard_snap} d WHERE d.boardid = b.id AND " .
+                        $DB->sql_like('d.data', ':pattern') . ")
+                    OR EXISTS (SELECT 1 FROM {files} f WHERE f.contextid = ctx.id AND f.component = :component
+                                      AND f.filearea = :filearea AND f.filename <> :dot AND f.userid = :u3)";
         $contextlist->add_from_sql($sql, ['contextlevel' => CONTEXT_MODULE, 'modname' => 'collabwhiteboard', 'u1' => $userid,
-                'u2' => $userid]);
+            'u2' => $userid, 'u3' => $userid, 'pattern' => '%"u":' . $userid . ',%', 'component' => 'mod_collabwhiteboard',
+            'filearea' => 'media', 'dot' => '.']);
         return $contextlist;
     }
 
@@ -95,6 +102,7 @@ class provider implements
      * @param userlist $userlist User list to add to.
      */
     public static function get_users_in_context(userlist $userlist) {
+        global $DB;
         $context = $userlist->get_context();
         if (!$context instanceof \context_module) {
             return;
@@ -107,6 +115,26 @@ class provider implements
                                             WHERE ctx.id = :contextid AND e.userid > 0", $params);
         $userlist->add_from_sql('userid', "SELECT s.userid $from JOIN {collabwhiteboard_snap} s ON s.boardid = cm.instance
                                             WHERE ctx.id = :contextid AND s.userid > 0", $params);
+        $userlist->add_from_sql(
+            'userid',
+            "SELECT f.userid FROM {files} f
+                                            WHERE f.contextid = :contextid AND f.component = :component AND f.filearea = :filearea
+                                                  AND f.filename <> :dot AND f.userid > 0",
+            ['contextid' => $context->id, 'component' => 'mod_collabwhiteboard', 'filearea' => 'media', 'dot' => '.']
+        );
+        $cm = get_coursemodule_from_id('collabwhiteboard', $context->instanceid);
+        if ($cm) {
+            $userids = [];
+            $snapshots = $DB->get_recordset('collabwhiteboard_snap', ['boardid' => $cm->instance], '', 'id, data');
+            foreach ($snapshots as $snapshot) {
+                foreach (json_decode($snapshot->data, true)['els'] ?? [] as $item) {
+                    $userids[(int) ($item['u'] ?? 0)] = true;
+                }
+            }
+            $snapshots->close();
+            unset($userids[0]);
+            $userlist->add_users(array_keys($userids));
+        }
     }
 
     /**
@@ -125,17 +153,40 @@ class provider implements
             if (!$cm) {
                 continue;
             }
-            $rows = $DB->get_records('collabwhiteboard_el', ['boardid' => $cm->instance, 'userid' => $userid, 'deleted' => 0],
-                    'id ASC',
-                'id, type, data, timecreated, timemodified');
+            $rows = $DB->get_records(
+                'collabwhiteboard_el',
+                ['boardid' => $cm->instance, 'userid' => $userid, 'deleted' => 0],
+                'id ASC',
+                'id, type, data, timecreated, timemodified'
+            );
             $items = [];
             foreach ($rows as $row) {
                 $items[] = ['type' => $row->type, 'content' => json_decode($row->data),
                         'created' => \core_privacy\local\request\transform::datetime($row->timecreated),
                     'modified' => \core_privacy\local\request\transform::datetime($row->timemodified)];
             }
-            writer::with_context($context)->export_data([get_string('modulenameplural', 'mod_collabwhiteboard')],
-                    (object) ['items' => $items]);
+            $versions = [];
+            $snapshots = $DB->get_records('collabwhiteboard_snap', ['boardid' => $cm->instance], 'id ASC');
+            foreach ($snapshots as $snapshot) {
+                $own = array_filter(
+                    json_decode($snapshot->data, true)['els'] ?? [],
+                    static fn(array $item): bool => (int) ($item['u'] ?? 0) === (int) $userid
+                );
+                if ($own || (int) $snapshot->userid === (int) $userid) {
+                    $versions[] = ['name' => $snapshot->name,
+                        'created' => \core_privacy\local\request\transform::datetime($snapshot->timecreated),
+                        'items' => array_map(
+                            static fn(array $item): array => ['type' => $item['t'], 'content' => $item['d']],
+                            array_values($own)
+                        )];
+                }
+            }
+            $subcontext = [get_string('modulenameplural', 'mod_collabwhiteboard')];
+            $writer = writer::with_context($context);
+            $writer->export_data($subcontext, (object) ['items' => $items, 'versions' => $versions]);
+            foreach (board::user_pictures($context, (int) $cm->instance, (int) $userid) as $picture) {
+                $writer->export_file($subcontext, $picture);
+            }
         }
     }
 
@@ -151,12 +202,15 @@ class provider implements
         }
         $cm = get_coursemodule_from_id('collabwhiteboard', $context->instanceid);
         if ($cm) {
-            foreach (['collabwhiteboard_el', 'collabwhiteboard_presence', 'collabwhiteboard_event',
-                    'collabwhiteboard_snap'] as $table) {
+            foreach (
+                ['collabwhiteboard_el', 'collabwhiteboard_presence', 'collabwhiteboard_event',
+                    'collabwhiteboard_snap'] as $table
+            ) {
                 $DB->delete_records($table, ['boardid' => $cm->instance]);
             }
             $DB->set_field('collabwhiteboard', 'rev', 0, ['id' => $cm->instance]);
             $DB->set_field('collabwhiteboard', 'purgedrev', 0, ['id' => $cm->instance]);
+            get_file_storage()->delete_area_files($context->id, 'mod_collabwhiteboard', 'media');
         }
     }
 
@@ -174,7 +228,7 @@ class provider implements
             }
             $cm = get_coursemodule_from_id('collabwhiteboard', $context->instanceid);
             if ($cm) {
-                self::delete_user_rows((int) $cm->instance, $userid);
+                self::delete_user_rows($context, (int) $cm->instance, (int) $userid);
             }
         }
     }
@@ -192,22 +246,41 @@ class provider implements
         $cm = get_coursemodule_from_id('collabwhiteboard', $context->instanceid);
         if ($cm) {
             foreach ($userlist->get_userids() as $userid) {
-                self::delete_user_rows((int) $cm->instance, (int) $userid);
+                self::delete_user_rows($context, (int) $cm->instance, (int) $userid);
             }
         }
     }
 
     /**
-     * Removes the rows of one user from one board. Their saved versions stay but lose the name.
+     * Removes the rows and pictures of one user from one board, also from the saved versions. The versions they saved
+     * stay but lose the name.
      *
+     * @param \context_module $context Context of the activity.
      * @param int $boardid Board id.
      * @param int $userid User id.
      */
-    protected static function delete_user_rows(int $boardid, int $userid): void {
+    protected static function delete_user_rows(\context_module $context, int $boardid, int $userid): void {
         global $DB;
         $DB->delete_records('collabwhiteboard_el', ['boardid' => $boardid, 'userid' => $userid]);
         $DB->delete_records('collabwhiteboard_presence', ['boardid' => $boardid, 'userid' => $userid]);
         $DB->delete_records('collabwhiteboard_event', ['boardid' => $boardid, 'userid' => $userid]);
         $DB->set_field('collabwhiteboard_snap', 'userid', 0, ['boardid' => $boardid, 'userid' => $userid]);
+        $snapshots = $DB->get_records_select(
+            'collabwhiteboard_snap',
+            'boardid = :b AND ' . $DB->sql_like('data', ':pattern'),
+            ['b' => $boardid, 'pattern' => '%"u":' . $userid . ',%'],
+            '',
+            'id'
+        );
+        foreach (array_keys($snapshots) as $id) {
+            $payload = json_decode($DB->get_field('collabwhiteboard_snap', 'data', ['id' => $id], MUST_EXIST));
+            $payload->els = array_values(array_filter($payload->els, static fn($item): bool => (int) ($item->u ?? 0) !== $userid));
+            $DB->update_record('collabwhiteboard_snap', (object) [
+                'id' => $id, 'data' => json_encode($payload), 'elcount' => count($payload->els),
+            ]);
+        }
+        foreach (board::user_pictures($context, $boardid, $userid) as $picture) {
+            $picture->delete();
+        }
     }
 }

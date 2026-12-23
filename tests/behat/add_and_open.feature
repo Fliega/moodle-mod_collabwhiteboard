@@ -22,9 +22,9 @@ Feature: Teachers add a whiteboard and students open it
 
   Scenario: A student opens the board
     When I am on the "Ideen sammeln" "collabwhiteboard activity" page logged in as student1
-    Then ".cwb-root" "css_element" should exist
+    Then "[data-region='cwb-root']" "css_element" should exist
     And I should see "Ideen sammeln"
 
   Scenario: A teacher sees the board tools
     When I am on the "Ideen sammeln" "collabwhiteboard activity" page logged in as teacher1
-    Then ".cwb-root" "css_element" should exist
+    Then "[data-region='cwb-root']" "css_element" should exist

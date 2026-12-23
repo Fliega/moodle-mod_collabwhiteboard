@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\external;
 
-
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -67,16 +66,20 @@ class snapshots extends external_api {
         $page = $access->page($params['pageid'], $params['action'] !== 'list');
         $now = time();
         if ($params['action'] === 'save') {
-            if (!$access->draw) {
-                throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
-            }
-            $label = trim($params['name']) === '' ? userdate($now, get_string('strftimedatetimeshort',
-                    'langconfig')) : $params['name'];
+            require_capability('mod/collabwhiteboard:manage', $access->context);
+            $label = trim($params['name']) === '' ? userdate($now, get_string(
+                'strftimedatetimeshort',
+                'langconfig'
+            )) : $params['name'];
             board::create_snapshot($access->board, $page, (int) $USER->id, $label, false, $now);
         } else if ($params['action'] === 'restore' || $params['action'] === 'delete') {
             require_capability('mod/collabwhiteboard:manage', $access->context);
-            $snapshot = $DB->get_record('collabwhiteboard_snap', ['id' => $params['snapshotid'], 'pageid' => $page->id], '*',
-                    MUST_EXIST);
+            $snapshot = $DB->get_record(
+                'collabwhiteboard_snap',
+                ['id' => $params['snapshotid'], 'pageid' => $page->id],
+                '*',
+                MUST_EXIST
+            );
             if ($params['action'] === 'restore') {
                 board::restore_snapshot($access->board, $page, $snapshot, (int) $USER->id, $now);
             } else {
@@ -88,6 +91,7 @@ class snapshots extends external_api {
         $list = board::list_snapshots($page);
         $labels = board::user_labels($access->board, array_column($list, 'userid'), $access->manage);
         foreach ($list as &$item) {
+            $item['userid'] = board::public_id($access->board, (int) $item['userid'], $access->manage);
             $item['by'] = $item['userid'] ? ($labels[$item['userid']]['n'] ?? '') : '';
         }
         return ['list' => json_encode($list)];

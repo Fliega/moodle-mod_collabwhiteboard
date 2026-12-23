@@ -29,11 +29,11 @@ If you do change the source, build with `grunt amd` in your Moodle checkout.
 |---|---|---|
 | `mod/collabwhiteboard:view` | Guest, Student, Teacher, Non-editing teacher, Manager | See the board |
 | `mod/collabwhiteboard:draw` | Student, Teacher, Non-editing teacher, Manager | Add and change items (within the edit mode) |
-| `mod/collabwhiteboard:manage` | Teacher, Non-editing teacher, Manager | Board settings, lock items, see private notes, reveal, clear, summon, history |
+| `mod/collabwhiteboard:manage` | Teacher, Non-editing teacher, Manager | Board settings, lock items, see private notes, reveal, clear, summon, save and restore versions, delete any page |
 | `mod/collabwhiteboard:export` | Student and up | Export as PNG, SVG, PDF or board file |
 | `mod/collabwhiteboard:addinstance` | Editing teacher, Manager | Add the activity to a course |
 
-Group access follows the usual rules: with separate groups and no `accessallgroups`, a person only reaches their group's board. The server checks this on every call; the client cannot request another group's page.
+Group access follows the usual rules: with separate groups and no `accessallgroups`, a person only reaches their group's board. The server checks this on every call; the client cannot request another group's page. Presence, cursors and summons stay inside the group as well.
 
 ## How the traffic looks
 
@@ -45,23 +45,26 @@ Writes take a short lock per board (`core\lock`) so revisions are handed out in 
 
 ## Limits and housekeeping
 
+- 100 pictures per learner and board; teachers have no limit
 - 5000 items per board by default (set per board), 300 changes per request, 48 KB per item
 - Large boards are sent in pages of 1500 items
 - Deleted items stay as markers for 7 days, then are removed by the *cleanup* scheduled task. A browser that was away longer than that reloads the board
 - Presence and events are short-lived and cleared by the same task
 - The *autosnapshot* task saves a version of boards that changed. Older versions are trimmed (the newest 24 automatic and 40 manual ones per page are kept)
 
-Both tasks are listed at *Site administration > Server > Tasks > Scheduled tasks*.
+- The *removal of unused pictures* task runs once a day and deletes pictures that are neither on a page nor in a saved version. Boards that changed in the last 24 hours are left alone
+
+The tasks are listed at *Site administration > Server > Tasks > Scheduled tasks*.
 
 ## Privacy
 
-The plugin implements the Moodle Privacy API: the metadata declaration, finding a user's contexts, export and deletion for one user, for a context and for several users. Items a person created are deleted or exported with their name; comments and votes too. Pictures are stored in the Moodle file system under the activity context.
+The plugin implements the Moodle Privacy API: the metadata declaration, finding a user's contexts, export and deletion for one user, for a context and for several users. Items a person created are deleted or exported with their name; comments, votes and pictures too, and also items that only exist in a saved version. Pictures are stored in the Moodle file system under the activity context.
 
-Anonymous boards hide names from learners in the interface and in the data sent to the browser; teachers always see names.
+Anonymous boards hide names and user ids from learners in the interface and in the data sent to the browser: each person appears under an alias and a number that belongs to this board only. Teachers always see names.
 
 ## Backup and restore
 
-Boards, pages, items, versions and pictures go into the course backup, with or without user data. Without user data you get the activity and its settings with an empty board.
+Boards, pages, items and pictures go into the course backup, with or without user data. Saved versions are not included. If the groups are not restored, the pages of group boards are left out. Without user data you get the activity and its settings with an empty board.
 
 ## Troubleshooting
 

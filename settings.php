@@ -26,13 +26,25 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
-    $settings->add(new admin_setting_configtext('mod_collabwhiteboard/pollms',
-        get_string('setting_pollms', 'mod_collabwhiteboard'), get_string('setting_pollms_desc', 'mod_collabwhiteboard'), 1500,
-                PARAM_INT));
-    $settings->add(new admin_setting_configtext('mod_collabwhiteboard/idlepollms',
-        get_string('setting_idlepollms', 'mod_collabwhiteboard'), get_string('setting_idlepollms_desc', 'mod_collabwhiteboard'),
-                8000, PARAM_INT));
-    $settings->add(new admin_setting_configtext('mod_collabwhiteboard/maxupload',
-        get_string('setting_maxupload', 'mod_collabwhiteboard'), get_string('setting_maxupload_desc', 'mod_collabwhiteboard'), 3,
-                PARAM_INT));
+    $settings->add(new admin_setting_configtext(
+        'mod_collabwhiteboard/pollms',
+        get_string('setting_pollms', 'mod_collabwhiteboard'),
+        get_string('setting_pollms_desc', 'mod_collabwhiteboard'),
+        1500,
+        PARAM_INT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'mod_collabwhiteboard/idlepollms',
+        get_string('setting_idlepollms', 'mod_collabwhiteboard'),
+        get_string('setting_idlepollms_desc', 'mod_collabwhiteboard'),
+        8000,
+        PARAM_INT
+    ));
+    $settings->add(new admin_setting_configtext(
+        'mod_collabwhiteboard/maxupload',
+        get_string('setting_maxupload', 'mod_collabwhiteboard'),
+        get_string('setting_maxupload_desc', 'mod_collabwhiteboard'),
+        3,
+        PARAM_INT
+    ));
 }

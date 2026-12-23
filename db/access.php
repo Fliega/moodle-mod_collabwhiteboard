@@ -45,6 +45,7 @@ $capabilities = [
         ],
     ],
     'mod/collabwhiteboard:draw' => [
+        'riskbitmask' => RISK_SPAM,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
         'archetypes' => [
@@ -55,6 +56,7 @@ $capabilities = [
         ],
     ],
     'mod/collabwhiteboard:manage' => [
+        'riskbitmask' => RISK_PERSONAL | RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_MODULE,
         'archetypes' => [

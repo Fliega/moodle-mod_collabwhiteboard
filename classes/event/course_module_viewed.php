@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\event;
 
-
 /**
  * Fired when someone opens a board.
  *

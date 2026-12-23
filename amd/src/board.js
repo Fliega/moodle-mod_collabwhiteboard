@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable max-depth, no-nested-ternary */
+
+/* eslint-disable max-len */
+
 import {Renderer} from 'mod_collabwhiteboard/draw';
 import {Doc} from 'mod_collabwhiteboard/store';
 import {Tools} from 'mod_collabwhiteboard/tools';
@@ -29,7 +33,7 @@ import {Sync} from 'mod_collabwhiteboard/sync';
 import * as Api from 'mod_collabwhiteboard/api';
 import * as G from 'mod_collabwhiteboard/geom';
 import {UI} from 'mod_collabwhiteboard/ui';
-import {makeT, store} from 'mod_collabwhiteboard/util';
+import {makeT, store, webUrl} from 'mod_collabwhiteboard/util';
 
 const SKETCH_FONTS = ['sans', 'hand', 'serif', 'mono'];
 void SKETCH_FONTS;
@@ -267,9 +271,33 @@ export class Board {
         this.ui.status(state, detail);
     }
 
+    /**
+     * Learners get other ids when a teacher switches anonymity on or off. Starts over with the new ones.
+     *
+     * @param {Object} res Result of the sync call.
+     */
+    changeMe(res) {
+        const label = res.users[res.me];
+        Object.assign(this.me, {id: res.me, name: label.n, color: label.c});
+        this.users = res.users;
+        this.R.users = this.users;
+        this.R.me = res.me;
+        this.people.clear();
+        this.following = 0;
+        for (const doc of this.docs.values()) {
+            doc.restart(res.me);
+        }
+        this.ui.peopleChanged();
+        res.more = true;
+    }
+
     onResult(res, doc) {
         Object.assign(this.users, res.users || {});
         this.R.users = this.users;
+        if (res.me && res.me !== this.me.id) {
+            this.changeMe(res);
+            return;
+        }
         if (res.set) {
             this.applySettings(res.set);
         }
@@ -998,7 +1026,8 @@ export class Board {
     }
 
     pasteItems(items, at) {
-        const kept = items.filter((it) => this.canCreate(it.t) && !['vote', 'reply'].includes(it.t));
+        const kept = items.filter((it) => this.canCreate(it.t) && !['vote', 'reply'].includes(it.t) &&
+            (it.t !== 'link' || webUrl(it.d.ur)));
         if (!kept.length) {
             return;
         }

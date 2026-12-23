@@ -40,14 +40,19 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('modulenameplural', 'mod_collabwhiteboard'));
 $boards = get_all_instances_in_course('collabwhiteboard', $course);
 if (!$boards) {
-    notice(get_string('thereareno', 'moodle', get_string('modulenameplural', 'mod_collabwhiteboard')),
-        new moodle_url('/course/view.php', ['id' => $course->id]));
+    notice(
+        get_string('thereareno', 'moodle', get_string('modulenameplural', 'mod_collabwhiteboard')),
+        new moodle_url('/course/view.php', ['id' => $course->id])
+    );
 }
 $table = new html_table();
 $table->head = [get_string('name'), get_string('description')];
 foreach ($boards as $board) {
-    $link = html_writer::link(new moodle_url('/mod/collabwhiteboard/view.php', ['id' => $board->coursemodule]),
-        format_string($board->name), $board->visible ? [] : ['class' => 'dimmed']);
+    $link = html_writer::link(
+        new moodle_url('/mod/collabwhiteboard/view.php', ['id' => $board->coursemodule]),
+        format_string($board->name),
+        $board->visible ? [] : ['class' => 'dimmed']
+    );
     $table->data[] = [$link, format_module_intro('collabwhiteboard', $board, $board->coursemodule)];
 }
 echo html_writer::table($table);

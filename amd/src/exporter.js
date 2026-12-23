@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity, no-nested-ternary, promise/param-names */
+
+/* eslint-disable max-len */
+
 import {drawElement, measureText, adapt, FONTS, timerLeft, fmtClock} from 'mod_collabwhiteboard/draw';
 import {union, polygon, box} from 'mod_collabwhiteboard/geom';
 
@@ -103,7 +107,7 @@ const xml = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&l
  * @param {Object} opts Options: only (id set), dark.
  * @returns {Promise<string>}
  */
-export const svg = async (R, opts = {}) => {
+export const svg = async(R, opts = {}) => {
     const doc = R.doc;
     const rows = exportable(doc, opts.only);
     const a = area(doc, rows);
@@ -114,7 +118,7 @@ export const svg = async (R, opts = {}) => {
     const dash = (d) => (d.ds === 'dashed' ? ` stroke-dasharray="${(d.sw || 2) * 4} ${(d.sw || 2) * 3}"` : (d.ds === 'dotted' ? ` stroke-dasharray="${d.sw || 2} ${(d.sw || 2) * 2.2}"` : ''));
     const txt = (lines, x, y, fs, fill, anchor, ff, weight = 400) => lines.map((l, i) =>
         `<text x="${x}" y="${y + i * fs * 1.25 + fs}" font-size="${fs}" font-family='${FONTS[ff] || FONTS.sans}' font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${xml(l)}</text>`).join('');
-    const embed = async (file) => {
+    const embed = async(file) => {
         const img = R.image(file);
         if (!img) {
             return '';
@@ -246,7 +250,7 @@ export const svg = async (R, opts = {}) => {
  * @param {Object} opts Options.
  * @returns {Promise<Blob>}
  */
-export const pdf = async (R, opts = {}) => {
+export const pdf = async(R, opts = {}) => {
     const canvas = toCanvas(R, Object.assign({scale: 2, dark: false}, opts));
     const jpeg = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
     const bytes = new Uint8Array(await jpeg.arrayBuffer());

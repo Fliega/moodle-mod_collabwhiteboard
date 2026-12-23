@@ -92,12 +92,19 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
     public function add_completion_rules() {
         $mform = $this->_form;
         $group = [];
-        $group[] = $mform->createElement('checkbox', 'completionelementsenabled', '', get_string('completionelements',
-                'mod_collabwhiteboard'));
+        $group[] = $mform->createElement('checkbox', 'completionelementsenabled', '', get_string(
+            'completionelements',
+            'mod_collabwhiteboard'
+        ));
         $group[] = $mform->createElement('text', 'completionelements', '', ['size' => 3]);
         $mform->setType('completionelements', PARAM_INT);
-        $mform->addGroup($group, 'completionelementsgroup', get_string('completionelementsgroup', 'mod_collabwhiteboard'), [' '],
-                false);
+        $mform->addGroup(
+            $group,
+            'completionelementsgroup',
+            get_string('completionelementsgroup', 'mod_collabwhiteboard'),
+            [' '],
+            false
+        );
         $mform->disabledIf('completionelements', 'completionelementsenabled', 'notchecked');
         return ['completionelementsgroup'];
     }

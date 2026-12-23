@@ -377,6 +377,20 @@ export class Doc {
     // -------------------------------------------------------------------- server changes
 
     /**
+     * Forgets what the server sent, so that the next call loads the page again. Unsent changes stay.
+     *
+     * @param {number} me New id of the current user.
+     */
+    restart(me) {
+        this.me = me;
+        this.rev = 0;
+        this.els = new Map(this.pending);
+        this.server.clear();
+        this.loaded = false;
+        this.emit([], true);
+    }
+
+    /**
      * Applies rows from the server.
      *
      * @param {Object[]} rows Wire rows.

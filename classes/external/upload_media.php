@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\external;
 
-
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -59,13 +58,19 @@ class upload_media extends external_api {
         global $USER;
         $params = self::validate_parameters(self::execute_parameters(), ['boardid' => $boardid, 'data' => $data]);
         $access = access::for_board($params['boardid']);
-        if (!$access->draw || ($access->board->locked && !$access->manage) ||
-                ($access->board->editmode == \mod_collabwhiteboard\local\rules::MODE_VIEW && !$access->manage)) {
+        if (
+            !$access->draw || ($access->board->locked && !$access->manage) ||
+                ($access->board->editmode == \mod_collabwhiteboard\local\rules::MODE_VIEW && !$access->manage)
+        ) {
             throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
         }
         $maxbytes = (int) get_config('mod_collabwhiteboard', 'maxupload') * 1048576;
+        $maxbytes = max(1048576, $maxbytes);
+        if (strlen($params['data']) > $maxbytes * 4 / 3 + 1024) {
+            throw new \moodle_exception('badupload', 'mod_collabwhiteboard');
+        }
         $binary = base64_decode(preg_replace('#^data:[^,]*,#', '', $params['data']), true);
-        if ($binary === false || $binary === '' || strlen($binary) > max(1048576, $maxbytes)) {
+        if ($binary === false || $binary === '' || strlen($binary) > $maxbytes) {
             throw new \moodle_exception('badupload', 'mod_collabwhiteboard');
         }
         $info = @getimagesizefromstring($binary);
@@ -73,11 +78,7 @@ class upload_media extends external_api {
             throw new \moodle_exception('badupload', 'mod_collabwhiteboard');
         }
         $name = bin2hex(random_bytes(10)) . '.' . self::TYPES[$info['mime']];
-        get_file_storage()->create_file_from_string([
-            'contextid' => $access->context->id, 'component' => 'mod_collabwhiteboard', 'filearea' => 'media',
-            'itemid' => (int) $access->board->id, 'filepath' => '/', 'filename' => $name, 'userid' => (int) $USER->id,
-            'mimetype' => $info['mime'],
-        ], $binary);
+        board::store_picture($access->board, $access->context, (int) $USER->id, $access->manage, $name, $info['mime'], $binary);
         return ['file' => $name, 'width' => (int) $info[0], 'height' => (int) $info[1]];
     }
 

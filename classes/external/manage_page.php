@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\external;
 
-
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -65,8 +64,10 @@ class manage_page extends external_api {
         ]);
         $access = access::for_board($params['boardid']);
         $now = time();
-        if (!$access->draw || ($access->board->locked && !$access->manage) ||
-                ($access->board->editmode == \mod_collabwhiteboard\local\rules::MODE_VIEW && !$access->manage)) {
+        if (
+            !$access->draw || ($access->board->locked && !$access->manage) ||
+                ($access->board->editmode == \mod_collabwhiteboard\local\rules::MODE_VIEW && !$access->manage)
+        ) {
             throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
         }
         $groupid = $access->groupmode === 0 ? 0 : (int) $params['groupid'];
@@ -75,9 +76,15 @@ class manage_page extends external_api {
             $current = $access->page($params['pageid'], true);
             $groupid = (int) $current->groupid;
         } else if ($groupid) {
-            if (!\mod_collabwhiteboard\local\rules::can_access_page($access->groupmode, $groupid,
-                    groups_is_member($groupid, (int) $USER->id), has_capability('moodle/site:accessallgroups', $access->context),
-                            true)) {
+            if (
+                !\mod_collabwhiteboard\local\rules::can_access_page(
+                    $access->groupmode,
+                    $groupid,
+                    groups_is_member($groupid, (int) $USER->id),
+                    has_capability('moodle/site:accessallgroups', $access->context),
+                    true
+                )
+            ) {
                 throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
             }
         }
@@ -103,7 +110,7 @@ class manage_page extends external_api {
                 $newid = (int) board::duplicate_page($access->board, $current, (int) $USER->id, $now)->id;
                 break;
             case 'delete':
-                board::delete_page($access->board, $current);
+                board::delete_page($access->board, $current, $access->manage ? 0 : (int) $USER->id);
                 break;
             default:
                 throw new \moodle_exception('invalidaction', 'mod_collabwhiteboard');

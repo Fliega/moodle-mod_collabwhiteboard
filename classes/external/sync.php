@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\external;
 
-
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -62,8 +61,15 @@ class sync extends external_api {
      * @param int $evsince Highest event id seen.
      * @return array
      */
-    public static function execute(int $boardid, int $pageid, int $since, string $ops = '[]', string $presence = '{}',
-            string $events = '[]', int $evsince = -1): array {
+    public static function execute(
+        int $boardid,
+        int $pageid,
+        int $since,
+        string $ops = '[]',
+        string $presence = '{}',
+        string $events = '[]',
+        int $evsince = -1
+    ): array {
         global $USER;
         $params = self::validate_parameters(self::execute_parameters(), [
             'boardid' => $boardid, 'pageid' => $pageid, 'since' => $since, 'ops' => $ops, 'presence' => $presence,
@@ -84,8 +90,18 @@ class sync extends external_api {
         if ($payload !== null && !$access->draw) {
             $payload['hand'] = 0;
         }
-        $result = board::sync($access->board, $page, (int) $USER->id, $caps, max(0, $params['since']), $decode($params['ops']),
-            $payload, $access->draw ? $decode($params['events']) : [], $params['evsince'], time());
+        $result = board::sync(
+            $access->board,
+            $page,
+            (int) $USER->id,
+            $caps,
+            max(0, $params['since']),
+            $decode($params['ops']),
+            $payload,
+            $access->draw ? $decode($params['events']) : [],
+            $params['evsince'],
+            time()
+        );
         return ['json' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR)];
     }
 

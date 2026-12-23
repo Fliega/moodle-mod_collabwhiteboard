@@ -58,9 +58,15 @@ class backup_collabwhiteboard_activity_task extends backup_activity_task {
     public static function encode_content_links($content) {
         global $CFG;
         $base = preg_quote($CFG->wwwroot, '/');
-        $content = preg_replace('/(' . $base . '\/mod\/collabwhiteboard\/index.php\?id=)([0-9]+)/',
-                '$@COLLABWHITEBOARDINDEX*$2@$', $content);
-        return preg_replace('/(' . $base . '\/mod\/collabwhiteboard\/view.php\?id=)([0-9]+)/', '$@COLLABWHITEBOARDVIEWBYID*$2@$',
-                $content);
+        $content = preg_replace(
+            '/(' . $base . '\/mod\/collabwhiteboard\/index.php\?id=)([0-9]+)/',
+            '$@COLLABWHITEBOARDINDEX*$2@$',
+            $content
+        );
+        return preg_replace(
+            '/(' . $base . '\/mod\/collabwhiteboard\/view.php\?id=)([0-9]+)/',
+            '$@COLLABWHITEBOARDVIEWBYID*$2@$',
+            $content
+        );
     }
 }
