@@ -23,7 +23,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
+use mod_collabwhiteboard\local\board;
+use mod_collabwhiteboard\local\rules;
 
 /**
  * Restores a board.
@@ -47,8 +48,10 @@ class restore_collabwhiteboard_activity_structure_step extends restore_activity_
         $paths[] = new restore_path_element('collabwhiteboard', '/activity/collabwhiteboard');
         $paths[] = new restore_path_element('collabwhiteboard_page', '/activity/collabwhiteboard/pages/page');
         if ($this->get_setting_value('userinfo')) {
-            $paths[] = new restore_path_element('collabwhiteboard_element',
-                    '/activity/collabwhiteboard/pages/page/elements/element');
+            $paths[] = new restore_path_element(
+                'collabwhiteboard_element',
+                '/activity/collabwhiteboard/pages/page/elements/element'
+            );
         }
         return $this->prepare_activity_structure($paths);
     }
@@ -85,6 +88,8 @@ class restore_collabwhiteboard_activity_structure_step extends restore_activity_
         if ($data->groupid) {
             $mapped = $this->get_mappingid('group', $data->groupid);
             if (!$mapped) {
+                // Without its group the page is left out. The empty mapping keeps its items from ending up on the page before.
+                $this->set_mapping('collabwhiteboard_page', $oldid, 0);
                 return;
             }
             $data->groupid = $mapped;
@@ -106,9 +111,26 @@ class restore_collabwhiteboard_activity_structure_step extends restore_activity_
         if (!$pageid) {
             return;
         }
+        $clean = rules::clean_data((string) $data->type, json_decode((string) $data->data, true));
+        if ($clean === null || !preg_match('/^[a-z0-9_:\-]{1,40}$/', (string) $data->elid)) {
+            return;
+        }
+        $data->data = $clean ? json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '{}';
         $data->boardid = $this->newboardid;
         $data->pageid = $pageid;
-        $data->userid = $this->get_mappingid('user', $data->userid, $this->task->get_userid());
+        $olduserid = (int) $data->userid;
+        $newuserid = (int) $this->get_mappingid('user', $olduserid, 0);
+        $data->userid = $newuserid ?: $this->task->get_userid();
+        if ($data->type === 'vote' && $newuserid) {
+            // The id of a vote names the voter, who has another user id on this site.
+            $data->elid = board::swap_voter($data->elid, $olduserid, $newuserid);
+            if (
+                strlen($data->elid) > 40 ||
+                    $DB->record_exists('collabwhiteboard_el', ['boardid' => $data->boardid, 'elid' => $data->elid])
+            ) {
+                return;
+            }
+        }
         $data->rev = 1;
         $DB->insert_record('collabwhiteboard_el', $data);
     }

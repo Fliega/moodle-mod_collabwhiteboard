@@ -23,8 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Describes what goes into a backup.
  *
@@ -61,9 +59,12 @@ class backup_collabwhiteboard_activity_structure_step extends backup_activity_st
         $board->set_source_table('collabwhiteboard', ['id' => backup::VAR_ACTIVITYID]);
         $page->set_source_table('collabwhiteboard_page', ['boardid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         if ($userinfo) {
-            $element->set_source_sql('SELECT * FROM {collabwhiteboard_el} WHERE pageid = ? AND deleted = 0 ORDER BY id ASC',
-                [backup::VAR_PARENTID]);
+            $element->set_source_sql(
+                'SELECT * FROM {collabwhiteboard_el} WHERE pageid = ? AND deleted = 0 ORDER BY id ASC',
+                [backup::VAR_PARENTID]
+            );
         }
+        $page->annotate_ids('group', 'groupid');
         $element->annotate_ids('user', 'userid');
         $board->annotate_files('mod_collabwhiteboard', 'intro', null);
         if ($userinfo) {

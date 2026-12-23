@@ -22,6 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable max-len */
+
 const ENT = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ENT[c]);
 
@@ -100,9 +102,9 @@ const SVG = {
  */
 export const icon = (name) => {
     if (name.startsWith('fa-')) {
-        return h('i', {class: 'fa-solid ' + name, 'aria-hidden': 'true'});
+        return h('i', {"class": 'fa-solid ' + name, 'aria-hidden': 'true'});
     }
-    const span = h('span', {class: 'cwb-svg', 'aria-hidden': 'true'});
+    const span = h('span', {"class": 'cwb-svg', 'aria-hidden': 'true'});
     span.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SVG[name] || ''}</svg>`;
     return span;
 };
@@ -176,6 +178,14 @@ export const throttle = (fn, ms) => {
         }
     };
 };
+
+/**
+ * A web address that is safe to open.
+ *
+ * @param {string} url Address from an item.
+ * @returns {string} The address, or an empty string when it is not http or https.
+ */
+export const webUrl = (url) => (/^https?:\/\//i.test(url || '') ? url : '');
 
 export const ago = (ts, now = Date.now() / 1000) => {
     const s = Math.max(0, Math.round(now - ts));

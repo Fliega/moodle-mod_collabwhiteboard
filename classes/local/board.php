@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\local;
 
-
 use stdClass;
 
 /**
@@ -39,6 +38,8 @@ class board {
     public const MAX_PAGES = 30;
     /** @var int Seconds deletion markers are kept for slow clients. */
     public const TOMBSTONE_TTL = 604800;
+    /** @var int Most pictures one person without the manage capability can keep on a board. */
+    public const MAX_PICTURES = 100;
 
     /**
      * Runs a callback while holding the board lock, so revisions are handed out one at a time.
@@ -70,8 +71,11 @@ class board {
      */
     public static function get_pages(stdClass $board, int $groupid, int $now): array {
         global $DB;
-        $pages = $DB->get_records('collabwhiteboard_page', ['boardid' => $board->id, 'groupid' => $groupid],
-                'sortorder ASC, id ASC');
+        $pages = $DB->get_records(
+            'collabwhiteboard_page',
+            ['boardid' => $board->id, 'groupid' => $groupid],
+            'sortorder ASC, id ASC'
+        );
         if (!$pages) {
             $id = $DB->insert_record('collabwhiteboard_page', (object) [
                 'boardid' => $board->id, 'groupid' => $groupid, 'title' => get_string('defaultpage', 'mod_collabwhiteboard', 1),
@@ -97,8 +101,10 @@ class board {
         if ($count >= self::MAX_PAGES) {
             throw new \moodle_exception('toomanypages', 'mod_collabwhiteboard', '', self::MAX_PAGES);
         }
-        $last = $DB->get_field_sql('SELECT MAX(sortorder) FROM {collabwhiteboard_page} WHERE boardid = :b AND groupid = :g',
-            ['b' => $board->id, 'g' => $groupid]);
+        $last = $DB->get_field_sql(
+            'SELECT MAX(sortorder) FROM {collabwhiteboard_page} WHERE boardid = :b AND groupid = :g',
+            ['b' => $board->id, 'g' => $groupid]
+        );
         $title = trim($title) === '' ? get_string('defaultpage', 'mod_collabwhiteboard', $count + 1) : self::short($title, 100);
         $id = $DB->insert_record('collabwhiteboard_page', (object) [
             'boardid' => $board->id, 'groupid' => $groupid, 'title' => $title, 'sortorder' => (int) $last + 1,
@@ -130,8 +136,11 @@ class board {
      */
     public static function move_page(stdClass $board, stdClass $page, int $direction): void {
         global $DB;
-        $pages = array_values($DB->get_records('collabwhiteboard_page', ['boardid' => $board->id, 'groupid' => $page->groupid],
-            'sortorder ASC, id ASC'));
+        $pages = array_values($DB->get_records(
+            'collabwhiteboard_page',
+            ['boardid' => $board->id, 'groupid' => $page->groupid],
+            'sortorder ASC, id ASC'
+        ));
         foreach ($pages as $index => $candidate) {
             if ((int) $candidate->id === (int) $page->id) {
                 $swap = $index + ($direction < 0 ? -1 : 1);
@@ -139,8 +148,12 @@ class board {
                     $DB->set_field('collabwhiteboard_page', 'sortorder', $pages[$swap]->sortorder, ['id' => $page->id]);
                     $DB->set_field('collabwhiteboard_page', 'sortorder', $candidate->sortorder, ['id' => $pages[$swap]->id]);
                     if ((int) $pages[$swap]->sortorder === (int) $candidate->sortorder) {
-                        $DB->set_field('collabwhiteboard_page', 'sortorder', $candidate->sortorder + $direction,
-                                ['id' => $page->id]);
+                        $DB->set_field(
+                            'collabwhiteboard_page',
+                            'sortorder',
+                            $candidate->sortorder + $direction,
+                            ['id' => $page->id]
+                        );
                     }
                 }
                 return;
@@ -153,8 +166,46 @@ class board {
      *
      * @param stdClass $board Board record.
      * @param stdClass $page Page record.
+     * @param int $owneronly When set, the page must only hold items of this person.
      */
-    public static function delete_page(stdClass $board, stdClass $page): void {
+    public static function delete_page(stdClass $board, stdClass $page, int $owneronly = 0): void {
+        self::locked($board, function () use ($board, $page, $owneronly) {
+            if ($owneronly && !self::is_own_page($page, $owneronly)) {
+                throw new \moodle_exception('pagehasothers', 'mod_collabwhiteboard');
+            }
+            self::remove_page($board, $page);
+        });
+    }
+
+    /**
+     * Whether a page holds nothing but unlocked, public items of one person and no version somebody else caused.
+     * Automatic versions of the scheduled task (user 0) do not count.
+     *
+     * @param stdClass $page Page record.
+     * @param int $userid The person.
+     * @return bool
+     */
+    protected static function is_own_page(stdClass $page, int $userid): bool {
+        global $DB;
+        return !$DB->record_exists_select(
+            'collabwhiteboard_el',
+            'pageid = :p AND deleted = 0 AND (locked = 1 OR priv = 1 OR userid <> :u)',
+            ['p' => $page->id, 'u' => $userid]
+        ) &&
+            !$DB->record_exists_select(
+                'collabwhiteboard_snap',
+                'pageid = :p AND userid <> 0 AND userid <> :u',
+                ['p' => $page->id, 'u' => $userid]
+            );
+    }
+
+    /**
+     * Removes a page with everything that belongs to it.
+     *
+     * @param stdClass $board Board record.
+     * @param stdClass $page Page record.
+     */
+    protected static function remove_page(stdClass $board, stdClass $page): void {
         global $DB;
         if ($DB->count_records('collabwhiteboard_page', ['boardid' => $board->id, 'groupid' => $page->groupid]) < 2) {
             throw new \moodle_exception('lastpage', 'mod_collabwhiteboard');
@@ -177,8 +228,13 @@ class board {
     public static function duplicate_page(stdClass $board, stdClass $page, int $userid, int $now): stdClass {
         global $DB;
         $copy = self::add_page($board, (int) $page->groupid, $page->title . ' 2', $now);
-        $rows = $DB->get_records_select('collabwhiteboard_el', 'pageid = :p AND deleted = 0 AND type <> :vote',
-            ['p' => $page->id, 'vote' => 'vote'], 'z ASC, id ASC', 'id, elid, type, data, z, userid, locked, priv');
+        $rows = $DB->get_records_select(
+            'collabwhiteboard_el',
+            'pageid = :p AND deleted = 0 AND type <> :vote',
+            ['p' => $page->id, 'vote' => 'vote'],
+            'z ASC, id ASC',
+            'id, elid, type, data, z, userid, locked, priv'
+        );
         $map = [];
         foreach ($rows as $row) {
             $map[$row->elid] = 'c' . bin2hex(random_bytes(8));
@@ -229,11 +285,20 @@ class board {
         return self::locked($board, function () use ($DB, $board, $page, $userid, $caps, $ops, $now, $result) {
             $transaction = $DB->start_delegated_transaction();
             try {
-                $fresh = $DB->get_record('collabwhiteboard', ['id' => $board->id],
-                    'id, rev, locked, editmode, privatenotes, maxelements', MUST_EXIST);
+                $fresh = $DB->get_record(
+                    'collabwhiteboard',
+                    ['id' => $board->id],
+                    'id, rev, locked, editmode, privatenotes, maxelements, votingopen, maxvotes',
+                    MUST_EXIST
+                );
                 [$insql, $inparams] = $DB->get_in_or_equal(array_column($ops, 'id'), SQL_PARAMS_NAMED, 'el');
-                $existing = $DB->get_records_select('collabwhiteboard_el', "boardid = :boardid AND elid $insql",
-                    ['boardid' => $board->id] + $inparams, '', 'elid, id, pageid, userid, ver, nonce, locked, priv, deleted, type');
+                $existing = $DB->get_records_select(
+                    'collabwhiteboard_el',
+                    "boardid = :boardid AND elid $insql",
+                    ['boardid' => $board->id] + $inparams,
+                    '',
+                    'elid, id, pageid, userid, ver, nonce, locked, priv, deleted, type'
+                );
                 $live = null;
                 $rev = (int) $fresh->rev + 1;
                 foreach ($ops as $op) {
@@ -246,10 +311,32 @@ class board {
                         $result['rejected'][] = ['id' => $op['id'], 'why' => 'type'];
                         continue;
                     }
-                    if (!rules::can_apply(!empty($caps['draw']), !empty($caps['manage']), (int) $fresh->editmode,
-                            !empty($fresh->locked), $row, $userid, $op['t'])) {
+                    if (
+                        !rules::can_apply(
+                            !empty($caps['draw']),
+                            !empty($caps['manage']),
+                            (int) $fresh->editmode,
+                            !empty($fresh->locked),
+                            $row,
+                            $userid,
+                            $op['t']
+                        )
+                    ) {
                         $result['rejected'][] = ['id' => $op['id'], 'why' => 'denied'];
                         continue;
+                    }
+                    if (
+                        $op['t'] === 'vote' && !isset($op['u']) &&
+                            !self::vote_allowed($fresh, $page, $userid, !empty($caps['manage']), $op, $row)
+                    ) {
+                        $result['rejected'][] = ['id' => $op['id'], 'why' => 'vote'];
+                        continue;
+                    }
+                    if (empty($caps['manage'])) {
+                        // Nobody may push the version so far ahead that others cannot change the item any more.
+                        $op['v'] = min($op['v'], ($row !== null ? (int) $row->ver : 0) + rules::MAX_VERSION_STEP);
+                    } else if ($row !== null && (int) $row->ver >= rules::MAX_VERSION) {
+                        $op['v'] = max($op['v'], (int) $row->ver + 1);
                     }
                     if ($row !== null && !rules::wins($op['v'], $op['n'], (int) $row->ver, (int) $row->nonce)) {
                         $result['rejected'][] = ['id' => $op['id'], 'why' => 'stale'];
@@ -301,6 +388,39 @@ class board {
     }
 
     /**
+     * Whether a person may cast or take back a vote right now.
+     *
+     * @param stdClass $board Fresh board record with votingopen and maxvotes.
+     * @param stdClass $page The page.
+     * @param int $userid The voter.
+     * @param bool $manage Whether the voter is a teacher.
+     * @param array $op Clean operation.
+     * @param stdClass|null $row The stored vote, if there is one.
+     * @return bool
+     */
+    protected static function vote_allowed(
+        stdClass $board,
+        stdClass $page,
+        int $userid,
+        bool $manage,
+        array $op,
+        ?stdClass $row
+    ): bool {
+        global $DB;
+        if ($op['x']) {
+            return $manage || !empty($board->votingopen);
+        }
+        if (empty($board->votingopen)) {
+            return false;
+        }
+        if ($row !== null && !$row->deleted) {
+            return true;
+        }
+        return $DB->count_records('collabwhiteboard_el', ['pageid' => $page->id, 'userid' => $userid, 'type' => 'vote',
+            'deleted' => 0]) < (int) $board->maxvotes;
+    }
+
+    /**
      * Returns the elements that changed on a page since a revision.
      *
      * @param stdClass $page Page record.
@@ -321,8 +441,15 @@ class board {
             $where .= ' AND (priv = 0 OR userid = :uid)';
             $params['uid'] = $userid;
         }
-        $rows = array_values($DB->get_records_select('collabwhiteboard_el', $where, $params, 'rev ASC, id ASC',
-            'id, elid, type, data, z, userid, ver, nonce, rev, deleted, priv, locked', 0, self::PAGE_LIMIT + 1));
+        $rows = array_values($DB->get_records_select(
+            'collabwhiteboard_el',
+            $where,
+            $params,
+            'rev ASC, id ASC',
+            'id, elid, type, data, z, userid, ver, nonce, rev, deleted, priv, locked',
+            0,
+            self::PAGE_LIMIT + 1
+        ));
         $more = count($rows) > self::PAGE_LIMIT;
         if ($more) {
             $rows = array_slice($rows, 0, self::PAGE_LIMIT);
@@ -349,24 +476,40 @@ class board {
      * @param int $now Current time.
      * @return array
      */
-    public static function sync(stdClass $board, stdClass $page, int $userid, array $caps, int $since, array $rawops,
-            ?array $presence, array $rawevents, int $evsince, int $now): array {
+    public static function sync(
+        stdClass $board,
+        stdClass $page,
+        int $userid,
+        array $caps,
+        int $since,
+        array $rawops,
+        ?array $presence,
+        array $rawevents,
+        int $evsince,
+        int $now
+    ): array {
         global $DB;
         $manage = !empty($caps['manage']);
         $clean = [];
         $rejected = [];
+        $sentids = [];
         foreach (array_slice($rawops, 0, rules::MAX_OPS) as $raw) {
+            $sentid = is_array($raw) && isset($raw['id']) && is_string($raw['id']) ? $raw['id'] : '';
+            if ($sentid !== '') {
+                $raw['id'] = self::swap_voter($sentid, self::pseudonym($board, $userid), $userid);
+            }
             $op = rules::clean_op($raw, $userid);
             if ($op === null) {
-                $rejected[] = ['id' => is_array($raw) && isset($raw['id']) && is_string($raw['id']) ? substr($raw['id'], 0,
-                        40) : '',
-                    'why' => 'invalid'];
+                $rejected[] = ['id' => substr($sentid, 0, 60), 'why' => 'invalid'];
             } else {
+                $sentids[$op['id']] = $sentid;
                 $clean[$op['id']] = $op;
             }
         }
         $applied = self::apply_ops($board, $page, $userid, $caps, array_values($clean), $now);
-        $rejected = array_merge($rejected, $applied['rejected']);
+        foreach ($applied['rejected'] as $refused) {
+            $rejected[] = ['id' => $sentids[$refused['id']], 'why' => $refused['why']];
+        }
 
         $fresh = $DB->get_record('collabwhiteboard', ['id' => $board->id], '*', MUST_EXIST);
         $full = false;
@@ -382,24 +525,35 @@ class board {
             self::touch_presence($board, $page, $userid, $presence, $now);
         }
         $events = self::exchange_events($board, $page, $userid, $manage, $rawevents, $evsince, $now);
-        $people = self::presence_rows($board, $userid, $now);
+        $present = self::presence_rows($board, $page, $userid, $now);
 
-        $userids = [];
+        $userids = [$userid => true];
         foreach ($changes['rows'] as $row) {
             $userids[(int) $row->userid] = true;
         }
-        foreach ($people as $personid => $unused) {
+        foreach ($present as $personid => $unused) {
             $userids[$personid] = true;
         }
         foreach ($events['events'] as $event) {
             $userids[$event['u']] = true;
         }
 
+        // From here on nobody but a teacher may learn who is behind an alias on an anonymous board.
+        $people = [];
+        foreach ($present as $personid => $data) {
+            $people[self::public_id($fresh, $personid, $manage)] = $data;
+        }
+        foreach ($events['events'] as &$event) {
+            $event['u'] = self::public_id($fresh, $event['u'], $manage);
+        }
+        unset($event);
+
         $elements = [];
         foreach ($changes['rows'] as $row) {
+            $author = self::public_id($fresh, (int) $row->userid, $manage);
+            $elid = $row->type === 'vote' ? self::swap_voter($row->elid, (int) $row->userid, $author) : $row->elid;
             $elements[] = [
-                'id' => $row->elid, 't' => $row->type, 'd' => json_decode($row->data), 'z' => (int) $row->z,
-                        'u' => (int) $row->userid,
+                'id' => $elid, 't' => $row->type, 'd' => json_decode($row->data), 'z' => (int) $row->z, 'u' => $author,
                 'v' => (int) $row->ver, 'n' => (int) $row->nonce, 'x' => (int) $row->deleted, 'p' => (int) $row->priv,
                 'l' => (int) $row->locked, 'r' => (int) $row->rev,
             ];
@@ -412,7 +566,8 @@ class board {
             'rev' => $changes['next'], 'pages' => $pages, 'more' => $changes['more'], 'full' => $full, 'now' => $now,
             'els' => $elements, 'rej' => $rejected, 'pres' => (object) $people, 'ev' => $events['events'],
                     'evmax' => $events['max'],
-            'users' => (object) self::user_labels($board, array_keys($userids), $manage),
+            'users' => (object) self::user_labels($fresh, array_keys($userids), $manage),
+            'me' => self::public_id($fresh, $userid, $manage),
             'set' => self::settings_payload($fresh),
         ];
     }
@@ -456,17 +611,23 @@ class board {
     }
 
     /**
-     * Everybody else who is on the board right now.
+     * Everybody else who is on the pages of the same group right now.
      *
      * @param stdClass $board Board record.
+     * @param stdClass $page Page the asking user is on.
      * @param int $userid The asking user, left out.
      * @param int $now Current time.
      * @return array Presence keyed by user id.
      */
-    protected static function presence_rows(stdClass $board, int $userid, int $now): array {
+    protected static function presence_rows(stdClass $board, stdClass $page, int $userid, int $now): array {
         global $DB;
-        $rows = $DB->get_records_select('collabwhiteboard_presence', 'boardid = :b AND lastseen > :t AND userid <> :u',
-            ['b' => $board->id, 't' => $now - self::PRESENCE_TTL, 'u' => $userid], '', 'userid, pageid, data, lastseen');
+        $rows = $DB->get_records_sql(
+            'SELECT pr.userid, pr.pageid, pr.data
+                                        FROM {collabwhiteboard_presence} pr
+                                        JOIN {collabwhiteboard_page} p ON p.id = pr.pageid
+                                       WHERE pr.boardid = :b AND pr.lastseen > :t AND pr.userid <> :u AND p.groupid = :g',
+            ['b' => $board->id, 't' => $now - self::PRESENCE_TTL, 'u' => $userid, 'g' => $page->groupid]
+        );
         $out = [];
         foreach ($rows as $row) {
             $data = json_decode($row->data, true);
@@ -489,14 +650,21 @@ class board {
      * @param int $now Current time.
      * @return array Keys events and max.
      */
-    protected static function exchange_events(stdClass $board, stdClass $page, int $userid, bool $manage, array $raw, int $evsince,
-            int $now): array {
+    protected static function exchange_events(
+        stdClass $board,
+        stdClass $page,
+        int $userid,
+        bool $manage,
+        array $raw,
+        int $evsince,
+        int $now
+    ): array {
         global $DB;
         foreach (array_slice($raw, 0, rules::MAX_EVENTS) as $event) {
             $clean = rules::clean_event($event, $manage);
             if ($clean !== null) {
                 $DB->insert_record('collabwhiteboard_event', (object) [
-                    'boardid' => $board->id, 'pageid' => $clean['type'] === 'summon' ? 0 : $page->id, 'userid' => $userid,
+                    'boardid' => $board->id, 'pageid' => $page->id, 'userid' => $userid,
                     'type' => $clean['type'], 'data' => $clean['data'], 'timecreated' => $now,
                 ]);
             }
@@ -504,10 +672,20 @@ class board {
         $max = (int) $DB->get_field_sql('SELECT MAX(id) FROM {collabwhiteboard_event} WHERE boardid = :b', ['b' => $board->id]);
         $events = [];
         if ($evsince >= 0) {
-            $rows = $DB->get_records_select('collabwhiteboard_event',
-                'boardid = :b AND id > :since AND userid <> :u AND timecreated > :t AND (pageid = :p OR pageid = :zero)',
-                ['b' => $board->id, 'since' => $evsince, 'u' => $userid, 't' => $now - 30, 'p' => $page->id, 'zero' => 0],
-                'id ASC', 'id, userid, type, data', 0, 100);
+            // A summon reaches every page of the group, everything else stays on its page.
+            $rows = $DB->get_records_sql(
+                'SELECT e.id, e.userid, e.type, e.data
+                                            FROM {collabwhiteboard_event} e
+                                            JOIN {collabwhiteboard_page} p ON p.id = e.pageid
+                                           WHERE e.boardid = :b AND e.id > :since AND e.userid <> :u AND e.timecreated > :t
+                                                 AND p.groupid = :g AND (e.pageid = :p OR e.type = :summon)
+                                        ORDER BY e.id ASC',
+                ['b' => $board->id, 'since' => $evsince, 'u' => $userid, 't' => $now - 30, 'g' => $page->groupid,
+                'p' => $page->id,
+                'summon' => 'summon'],
+                0,
+                100
+            );
             foreach ($rows as $row) {
                 $events[] = ['id' => (int) $row->id, 'u' => (int) $row->userid, 't' => $row->type, 'd' => json_decode($row->data)];
             }
@@ -516,12 +694,64 @@ class board {
     }
 
     /**
+     * The id under which a viewer gets to know a person. On anonymous boards learners get a number that cannot be
+     * traced back to the account.
+     *
+     * @param stdClass $board Board record.
+     * @param int $userid The person.
+     * @param bool $viewerismanager Teachers always get the real id.
+     * @return int
+     */
+    public static function public_id(stdClass $board, int $userid, bool $viewerismanager): int {
+        return $userid > 0 && !empty($board->anonymous) && !$viewerismanager ? self::pseudonym($board, $userid) : $userid;
+    }
+
+    /**
+     * Stable number for a person on one board. It is above every possible user id and still exact in JavaScript.
+     *
+     * @param stdClass $board Board record.
+     * @param int $userid The person.
+     * @return int
+     */
+    protected static function pseudonym(stdClass $board, int $userid): int {
+        $hash = hash_hmac('sha256', $board->id . ':' . $userid, self::pseudonym_key());
+        return 2 ** 48 + hexdec(substr($hash, 0, 12));
+    }
+
+    /**
+     * The secret of this site behind the pseudonyms. Created on install and upgrade.
+     *
+     * @return string
+     */
+    public static function pseudonym_key(): string {
+        $key = (string) get_config('mod_collabwhiteboard', 'pseudonymkey');
+        if ($key === '') {
+            $key = bin2hex(random_bytes(32));
+            set_config('pseudonymkey', $key, 'mod_collabwhiteboard');
+        }
+        return $key;
+    }
+
+    /**
+     * Vote ids start with the id of the voter. Replaces that part.
+     *
+     * @param string $elid Element id.
+     * @param int $from Id to look for.
+     * @param int $to Id to put in its place.
+     * @return string The id, unchanged when it does not start with the voter.
+     */
+    public static function swap_voter(string $elid, int $from, int $to): string {
+        $prefix = 'v' . $from . '_';
+        return strpos($elid, $prefix) === 0 ? 'v' . $to . '_' . substr($elid, strlen($prefix)) : $elid;
+    }
+
+    /**
      * Names and colours for a set of users. On anonymous boards learners get a friendly alias instead of a name.
      *
      * @param stdClass $board Board record.
      * @param int[] $userids User ids.
      * @param bool $viewerismanager Teachers always see real names.
-     * @return array Keyed by user id, each with n (name) and c (colour).
+     * @return array Keyed by the id the viewer gets to see, each with n (name) and c (colour).
      */
     public static function user_labels(stdClass $board, array $userids, bool $viewerismanager): array {
         global $DB;
@@ -538,8 +768,9 @@ class board {
             $users = $DB->get_records_select('user', "id $insql", $params, '', $fields);
         }
         foreach ($userids as $id) {
-            $name = ($hide || !isset($users[$id])) ? rules::alias($id, (int) $board->id) : fullname($users[$id]);
-            $out[$id] = ['n' => $name, 'c' => rules::colour($id)];
+            $shown = self::public_id($board, $id, $viewerismanager);
+            $name = ($hide || !isset($users[$id])) ? rules::alias($shown, (int) $board->id) : fullname($users[$id]);
+            $out[$shown] = ['n' => $name, 'c' => rules::colour($shown)];
         }
         return $out;
     }
@@ -557,8 +788,13 @@ class board {
      */
     public static function create_snapshot(stdClass $board, stdClass $page, int $userid, string $name, bool $auto, int $now): int {
         global $DB;
-        $rows = $DB->get_records_select('collabwhiteboard_el', 'pageid = :p AND deleted = 0', ['p' => $page->id], 'z ASC, id ASC',
-            'id, elid, type, data, z, userid, locked, priv');
+        $rows = $DB->get_records_select(
+            'collabwhiteboard_el',
+            'pageid = :p AND deleted = 0',
+            ['p' => $page->id],
+            'z ASC, id ASC',
+            'id, elid, type, data, z, userid, locked, priv'
+        );
         $items = [];
         foreach ($rows as $row) {
             $items[] = ['id' => $row->elid, 't' => $row->type, 'd' => json_decode($row->data), 'z' => (int) $row->z,
@@ -600,8 +836,12 @@ class board {
      */
     public static function list_snapshots(stdClass $page): array {
         global $DB;
-        $rows = $DB->get_records('collabwhiteboard_snap', ['pageid' => $page->id], 'timecreated DESC, id DESC',
-                'id, name, userid, auto, elcount, timecreated');
+        $rows = $DB->get_records(
+            'collabwhiteboard_snap',
+            ['pageid' => $page->id],
+            'timecreated DESC, id DESC',
+            'id, name, userid, auto, elcount, timecreated'
+        );
         $out = [];
         foreach ($rows as $row) {
             $out[] = ['id' => (int) $row->id, 'name' => $row->name, 'userid' => (int) $row->userid, 'auto' => (int) $row->auto,
@@ -626,15 +866,22 @@ class board {
         self::create_snapshot($board, $page, $userid, get_string('beforerestore', 'mod_collabwhiteboard'), true, $now);
         $payload = json_decode($snapshot->data, true);
         $items = is_array($payload['els'] ?? null) ? $payload['els'] : [];
-        $current = $DB->get_records_select('collabwhiteboard_el', 'pageid = :p', ['p' => $page->id], '',
-                'elid, ver, deleted, type');
+        $current = $DB->get_records_select(
+            'collabwhiteboard_el',
+            'pageid = :p',
+            ['p' => $page->id],
+            '',
+            'elid, ver, deleted, type'
+        );
         $ops = [];
         $keep = [];
         foreach ($items as $item) {
             $keep[$item['id']] = true;
             $ver = isset($current[$item['id']]) ? (int) $current[$item['id']]->ver + 1 : 1;
-            $ops[] = ['id' => $item['id'], 't' => $item['t'], 'json' => json_encode($item['d'],
-                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $ops[] = ['id' => $item['id'], 't' => $item['t'], 'json' => json_encode(
+                $item['d'],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            ),
                 'z' => (int) $item['z'], 'v' => $ver, 'n' => 0, 'x' => 0, 'l' => (int) ($item['l'] ?? 0),
                         'p' => (int) ($item['p'] ?? 0),
                 'u' => (int) ($item['u'] ?? $userid)];
@@ -663,8 +910,13 @@ class board {
     public static function clear_page(stdClass $board, stdClass $page, int $userid, int $now, ?array $types = null): void {
         global $DB;
         self::create_snapshot($board, $page, $userid, get_string('beforeclear', 'mod_collabwhiteboard'), true, $now);
-        $rows = $DB->get_records_select('collabwhiteboard_el', 'pageid = :p AND deleted = 0', ['p' => $page->id], '',
-                'elid, ver, type');
+        $rows = $DB->get_records_select(
+            'collabwhiteboard_el',
+            'pageid = :p AND deleted = 0',
+            ['p' => $page->id],
+            '',
+            'elid, ver, type'
+        );
         $ops = [];
         foreach ($rows as $row) {
             if ($types === null || in_array($row->type, $types, true)) {
@@ -687,15 +939,21 @@ class board {
      */
     public static function reveal(stdClass $board, stdClass $page, int $now): int {
         global $DB;
-        $ids = $DB->get_fieldset_select('collabwhiteboard_el', 'id', 'pageid = :p AND deleted = 0 AND priv = 1',
-                ['p' => $page->id]);
+        $ids = $DB->get_fieldset_select(
+            'collabwhiteboard_el',
+            'id',
+            'pageid = :p AND deleted = 0 AND priv = 1',
+            ['p' => $page->id]
+        );
         foreach (array_chunk($ids, rules::MAX_OPS) as $chunk) {
             self::locked($board, function () use ($DB, $board, $chunk, $now) {
                 $rev = (int) $DB->get_field('collabwhiteboard', 'rev', ['id' => $board->id], MUST_EXIST) + 1;
                 [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'r');
-                $DB->execute("UPDATE {collabwhiteboard_el} SET priv = 0, ver = ver + 1, rev = :rev, timemodified = :t " .
+                $DB->execute(
+                    "UPDATE {collabwhiteboard_el} SET priv = 0, ver = ver + 1, rev = :rev, timemodified = :t " .
                     "WHERE id $insql",
-                    ['rev' => $rev, 't' => $now] + $params);
+                    ['rev' => $rev, 't' => $now] + $params
+                );
                 $DB->update_record('collabwhiteboard', (object) ['id' => $board->id, 'rev' => $rev, 'timemodified' => $now]);
             });
         }
@@ -718,8 +976,13 @@ class board {
         ];
         $update = (object) ['id' => $board->id, 'timemodified' => $now];
         foreach ($changes as $key => $value) {
-            if (isset($allowed[$key]) && in_array(is_string($value) && ctype_digit($value) ? (int) $value : $value,
-                    $allowed[$key], true)) {
+            if (
+                isset($allowed[$key]) && in_array(
+                    is_string($value) && ctype_digit($value) ? (int) $value : $value,
+                    $allowed[$key],
+                    true
+                )
+            ) {
                 $update->$key = is_string($value) && ctype_digit($value) ? (int) $value : $value;
             }
         }
@@ -739,9 +1002,11 @@ class board {
      */
     public static function count_contributions(int $boardid, int $userid): int {
         global $DB;
-        return $DB->count_records_select('collabwhiteboard_el',
+        return $DB->count_records_select(
+            'collabwhiteboard_el',
             'boardid = :b AND userid = :u AND deleted = 0 AND type <> :vote AND type <> :reply',
-            ['b' => $boardid, 'u' => $userid, 'vote' => 'vote', 'reply' => 'reply']);
+            ['b' => $boardid, 'u' => $userid, 'vote' => 'vote', 'reply' => 'reply']
+        );
     }
 
     /**
@@ -755,8 +1020,10 @@ class board {
         $boards = $DB->get_records_sql('SELECT boardid, MAX(rev) AS maxrev FROM {collabwhiteboard_el}
                                          WHERE deleted = 1 AND timemodified < :t GROUP BY boardid', ['t' => $limit]);
         foreach ($boards as $row) {
-            $DB->execute('UPDATE {collabwhiteboard} SET purgedrev = :rev WHERE id = :id AND purgedrev < :rev2',
-                ['rev' => (int) $row->maxrev, 'id' => $row->boardid, 'rev2' => (int) $row->maxrev]);
+            $DB->execute(
+                'UPDATE {collabwhiteboard} SET purgedrev = :rev WHERE id = :id AND purgedrev < :rev2',
+                ['rev' => (int) $row->maxrev, 'id' => $row->boardid, 'rev2' => (int) $row->maxrev]
+            );
         }
         $DB->delete_records_select('collabwhiteboard_el', 'deleted = 1 AND timemodified < :t', ['t' => $limit]);
         $DB->delete_records_select('collabwhiteboard_presence', 'lastseen < :t', ['t' => $now - 3600]);
@@ -777,8 +1044,11 @@ class board {
         foreach ($boards as $board) {
             $pages = $DB->get_records('collabwhiteboard_page', ['boardid' => $board->id]);
             foreach ($pages as $page) {
-                $changed = $DB->count_records_select('collabwhiteboard_el', 'pageid = :p AND timemodified >= :t',
-                    ['p' => $page->id, 't' => $now - $window]);
+                $changed = $DB->count_records_select(
+                    'collabwhiteboard_el',
+                    'pageid = :p AND timemodified >= :t',
+                    ['p' => $page->id, 't' => $now - $window]
+                );
                 if ($changed > 0) {
                     self::create_snapshot($board, $page, 0, get_string('autosaved', 'mod_collabwhiteboard'), true, $now);
                     $count++;
@@ -786,6 +1056,93 @@ class board {
             }
         }
         return $count;
+    }
+
+    /**
+     * Stores a picture for a board.
+     *
+     * @param stdClass $board Board record.
+     * @param \context_module $context Context of the activity.
+     * @param int $userid The user placing the picture.
+     * @param bool $unlimited True for teachers, who have no limit on the number of pictures.
+     * @param string $filename File name.
+     * @param string $mimetype Type of the picture.
+     * @param string $content The picture.
+     */
+    public static function store_picture(
+        stdClass $board,
+        \context_module $context,
+        int $userid,
+        bool $unlimited,
+        string $filename,
+        string $mimetype,
+        string $content
+    ): void {
+        self::locked($board, function () use ($board, $context, $userid, $unlimited, $filename, $mimetype, $content) {
+            if (!$unlimited && count(self::user_pictures($context, (int) $board->id, $userid)) >= self::MAX_PICTURES) {
+                throw new \moodle_exception('toomanypictures', 'mod_collabwhiteboard', '', self::MAX_PICTURES);
+            }
+            get_file_storage()->create_file_from_string([
+                'contextid' => $context->id, 'component' => 'mod_collabwhiteboard', 'filearea' => 'media',
+                'itemid' => (int) $board->id, 'filepath' => '/', 'filename' => $filename, 'userid' => $userid,
+                'mimetype' => $mimetype,
+            ], $content);
+        });
+    }
+
+    /**
+     * The pictures one person placed on a board.
+     *
+     * @param \context_module $context Context of the activity.
+     * @param int $boardid Board id.
+     * @param int $userid The person.
+     * @return \stored_file[]
+     */
+    public static function user_pictures(\context_module $context, int $boardid, int $userid): array {
+        $files = get_file_storage()->get_area_files($context->id, 'mod_collabwhiteboard', 'media', $boardid, 'id', false);
+        return array_filter($files, static fn(\stored_file $file): bool => (int) $file->get_userid() === $userid);
+    }
+
+    /**
+     * Removes pictures that are neither on a page nor in a saved version. Boards in use are left alone, so that an
+     * undo still finds its picture.
+     *
+     * @param int $now Current time.
+     * @return int Number of pictures removed.
+     */
+    public static function cleanup_pictures(int $now): int {
+        global $DB;
+        $limit = $now - DAYSECS;
+        $fs = get_file_storage();
+        $removed = 0;
+        $areas = $DB->get_records_sql(
+            "SELECT DISTINCT f.contextid, b.id AS boardid
+                                         FROM {files} f
+                                         JOIN {collabwhiteboard} b ON b.id = f.itemid
+                                        WHERE f.component = :component AND f.filearea = :filearea AND f.filename <> :dot
+                                              AND f.timecreated < :filelimit AND b.timemodified < :boardlimit",
+            ['component' => 'mod_collabwhiteboard', 'filearea' => 'media', 'dot' => '.', 'filelimit' => $limit,
+            'boardlimit' => $limit]
+        );
+        foreach ($areas as $area) {
+            $used = [];
+            foreach (['collabwhiteboard_el' => " AND type = 'image'", 'collabwhiteboard_snap' => ''] as $table => $where) {
+                $rows = $DB->get_recordset_select($table, 'boardid = :b' . $where, ['b' => $area->boardid], '', 'id, data');
+                foreach ($rows as $row) {
+                    preg_match_all('/"fi":"([^"]+)"/', $row->data, $found);
+                    $used += array_flip($found[1]);
+                }
+                $rows->close();
+            }
+            $files = $fs->get_area_files($area->contextid, 'mod_collabwhiteboard', 'media', $area->boardid, 'id', false);
+            foreach ($files as $file) {
+                if ($file->get_timecreated() < $limit && !isset($used[$file->get_filename()])) {
+                    $file->delete();
+                    $removed++;
+                }
+            }
+        }
+        return $removed;
     }
 
     /**

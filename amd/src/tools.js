@@ -22,8 +22,13 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity, no-nested-ternary */
+
+/* eslint-disable max-len */
+
 import * as G from 'mod_collabwhiteboard/geom';
 import {measureText} from 'mod_collabwhiteboard/draw';
+import {webUrl} from 'mod_collabwhiteboard/util';
 
 const NON_HITTABLE = ['vote', 'reply'];
 const SHAPES = G.SHAPE_TYPES;
@@ -530,7 +535,9 @@ export class Tools {
             return;
         }
         if (hit.t === 'link') {
-            window.open(hit.d.ur, '_blank', 'noopener,noreferrer');
+            if (webUrl(hit.d.ur)) {
+                window.open(hit.d.ur, '_blank', 'noopener,noreferrer');
+            }
             return;
         }
         if (hit.t === 'comment') {
@@ -956,7 +963,11 @@ export class Tools {
         const k = e.key.toLowerCase();
         const sel = this.selected();
         if (mod && k === 'z') {
-            e.shiftKey ? B.redo() : B.undo();
+            if (e.shiftKey) {
+                B.redo();
+            } else {
+                B.undo();
+            }
             return true;
         }
         if (mod && k === 'y') {
@@ -984,7 +995,11 @@ export class Tools {
             return true;
         }
         if (mod && (k === '0' || k === '1')) {
-            k === '0' ? B.zoomFit() : B.zoomTo(1);
+            if (k === '0') {
+                B.zoomFit();
+            } else {
+                B.zoomTo(1);
+            }
             return true;
         }
         if (mod && (k === '=' || k === '+')) {

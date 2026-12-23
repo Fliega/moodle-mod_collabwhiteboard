@@ -23,8 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Upgrade code for Collab Whiteboard.
  *
@@ -32,5 +30,10 @@ defined('MOODLE_INTERNAL') || die();
  * @return bool
  */
 function xmldb_collabwhiteboard_upgrade($oldversion) {
+    if ($oldversion < 2026122300) {
+        // The secret behind the ids on anonymous boards.
+        \mod_collabwhiteboard\local\board::pseudonym_key();
+        upgrade_mod_savepoint(true, 2026122300, 'collabwhiteboard');
+    }
     return true;
 }

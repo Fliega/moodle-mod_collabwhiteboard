@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\local;
 
-
 /**
  * Builds the configuration object the browser app reads from a data attribute.
  *
@@ -56,6 +55,7 @@ class client {
         foreach (board::get_pages($access->board, $groupid, $now) as $page) {
             $pages[] = ['id' => (int) $page->id, 'title' => $page->title];
         }
+        $me = board::public_id($access->board, (int) $USER->id, $access->manage);
         $poll = (int) get_config('mod_collabwhiteboard', 'pollms');
         $idle = (int) get_config('mod_collabwhiteboard', 'idlepollms');
         return [
@@ -65,10 +65,10 @@ class client {
             'name' => format_string($access->board->name),
             'pages' => $pages,
             'me' => [
-                'id' => (int) $USER->id,
-                'name' => $access->board->anonymous && !$access->manage ? rules::alias((int) $USER->id, (int) $access->board->id) :
+                'id' => $me,
+                'name' => $access->board->anonymous && !$access->manage ? rules::alias($me, (int) $access->board->id) :
                     fullname($USER),
-                'color' => rules::colour((int) $USER->id),
+                'color' => rules::colour($me),
             ],
             'caps' => ['draw' => $access->draw, 'manage' => $access->manage,
                 'export' => has_capability('mod/collabwhiteboard:export', $access->context)],
@@ -76,8 +76,14 @@ class client {
             'pollms' => max(1000, min(5000, $poll ?: 1500)),
             'idlepollms' => max(3000, min(30000, $idle ?: 8000)),
             'maxupload' => max(1, (int) get_config('mod_collabwhiteboard', 'maxupload') ?: 3),
-            'mediaurl' => \moodle_url::make_pluginfile_url($access->context->id, 'mod_collabwhiteboard', 'media',
-                (int) $access->board->id, '/', '')->out(false),
+            'mediaurl' => \moodle_url::make_pluginfile_url(
+                $access->context->id,
+                'mod_collabwhiteboard',
+                'media',
+                (int) $access->board->id,
+                '/',
+                ''
+            )->out(false),
             'now' => $now,
             'maxelements' => (int) $access->board->maxelements,
             'groupmode' => $access->groupmode,

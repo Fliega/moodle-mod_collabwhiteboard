@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\task;
 
-
 use mod_collabwhiteboard\local\board;
 
 /**

@@ -23,8 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Which features the activity supports.
  *
@@ -116,8 +114,10 @@ function collabwhiteboard_delete_instance($id) {
     if (!$DB->record_exists('collabwhiteboard', ['id' => $id])) {
         return false;
     }
-    foreach (['collabwhiteboard_el', 'collabwhiteboard_page', 'collabwhiteboard_presence', 'collabwhiteboard_event',
-            'collabwhiteboard_snap'] as $table) {
+    foreach (
+        ['collabwhiteboard_el', 'collabwhiteboard_page', 'collabwhiteboard_presence', 'collabwhiteboard_event',
+            'collabwhiteboard_snap'] as $table
+    ) {
         $DB->delete_records($table, ['boardid' => $id]);
     }
     $DB->delete_records('collabwhiteboard', ['id' => $id]);
@@ -132,8 +132,11 @@ function collabwhiteboard_delete_instance($id) {
  */
 function collabwhiteboard_get_coursemodule_info($coursemodule) {
     global $DB;
-    $board = $DB->get_record('collabwhiteboard', ['id' => $coursemodule->instance],
-            'id, name, intro, introformat, completionelements');
+    $board = $DB->get_record(
+        'collabwhiteboard',
+        ['id' => $coursemodule->instance],
+        'id, name, intro, introformat, completionelements'
+    );
     if (!$board) {
         return null;
     }
@@ -173,7 +176,8 @@ function collabwhiteboard_pluginfile($course, $cm, $context, $filearea, $args, $
     if (!$file || $file->is_directory()) {
         return false;
     }
-    send_stored_file($file, 86400, 0, false, ['immutable' => true] + $options);
+    $picture = isset(\mod_collabwhiteboard\external\upload_media::TYPES[$file->get_mimetype()]);
+    send_stored_file($file, 86400, 0, !$picture, ['immutable' => true] + $options);
 }
 
 /**
@@ -208,12 +212,18 @@ function collabwhiteboard_reset_userdata($data) {
     if (!empty($data->reset_collabwhiteboard)) {
         $boards = $DB->get_records('collabwhiteboard', ['course' => $data->courseid], '', 'id');
         foreach ($boards as $board) {
-            foreach (['collabwhiteboard_el', 'collabwhiteboard_presence', 'collabwhiteboard_event',
-                    'collabwhiteboard_snap'] as $table) {
+            foreach (
+                ['collabwhiteboard_el', 'collabwhiteboard_presence', 'collabwhiteboard_event',
+                    'collabwhiteboard_snap'] as $table
+            ) {
                 $DB->delete_records($table, ['boardid' => $board->id]);
             }
             $DB->set_field('collabwhiteboard', 'rev', 0, ['id' => $board->id]);
             $DB->set_field('collabwhiteboard', 'purgedrev', 0, ['id' => $board->id]);
+            $cm = get_coursemodule_from_instance('collabwhiteboard', $board->id, $data->courseid);
+            if ($cm) {
+                get_file_storage()->delete_area_files(context_module::instance($cm->id)->id, 'mod_collabwhiteboard', 'media');
+            }
         }
         $status[] = [
             'component' => get_string('modulenameplural', 'mod_collabwhiteboard'),

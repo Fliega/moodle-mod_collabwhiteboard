@@ -22,7 +22,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {h, icon, initials, debounce} from 'mod_collabwhiteboard/util';
+/* eslint-disable complexity, no-nested-ternary */
+
+/* eslint-disable max-len */
+
+import {h, icon, initials, debounce, webUrl} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import {fitFont, measureText, FONTS} from 'mod_collabwhiteboard/draw';
 import {Panels} from 'mod_collabwhiteboard/panels';
@@ -54,21 +58,21 @@ export class UI {
     build() {
         const B = this.B;
         const t = this.t;
-        const ui = h('div', {class: 'cwb-ui'});
+        const ui = h('div', {"class": 'cwb-ui'});
         this.ui = ui;
-        this.layer = h('div', {class: 'cwb-layer'});
+        this.layer = h('div', {"class": 'cwb-layer'});
         this.root.append(ui, this.layer);
-        this.live = h('div', {class: 'visually-hidden', 'aria-live': 'polite', role: 'status'});
+        this.live = h('div', {"class": 'visually-hidden', 'aria-live': 'polite', role: 'status'});
         this.root.appendChild(this.live);
 
         // Left toolbar.
         this.toolButtons = new Map();
-        this.left = h('div', {class: 'cwb-left cwb-card', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': t('tools')});
+        this.left = h('div', {"class": 'cwb-left cwb-card', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': t('tools')});
         const tool = (id, ic, label, key, onclick, opts = {}) => {
-            const b = h('button', {type: 'button', class: 'cwb-tool', 'data-tool': id, title: label + (key ? ' (' + key + ')' : ''),
+            const b = h('button', {type: 'button', "class": 'cwb-tool', 'data-tool': id, title: label + (key ? ' (' + key + ')' : ''),
                 'aria-label': label, onclick}, [icon(ic)]);
             if (opts.more) {
-                b.appendChild(h('span', {class: 'cwb-corner', 'aria-hidden': 'true'}));
+                b.appendChild(h('span', {"class": 'cwb-corner', 'aria-hidden': 'true'}));
             }
             this.toolButtons.set(id, b);
             this.left.appendChild(b);
@@ -106,82 +110,82 @@ export class UI {
         this.ui.appendChild(this.left);
 
         // Top left: back and name.
-        this.topleft = h('div', {class: 'cwb-topleft cwb-card'}, [
-            h('a', {class: 'cwb-iconbtn', href: B.cfg.backurl || '#', title: t('back'), 'aria-label': t('back')}, [icon('fa-chevron-left')]),
-            h('span', {class: 'cwb-name', text: B.cfg.name, title: B.cfg.name}),
-            h('button', {type: 'button', class: 'cwb-iconbtn', title: t('boardmenu'), 'aria-label': t('boardmenu'), onclick: (e) => this.boardMenu(e.currentTarget)},
+        this.topleft = h('div', {"class": 'cwb-topleft cwb-card'}, [
+            h('a', {"class": 'cwb-iconbtn', href: B.cfg.backurl || '#', title: t('back'), 'aria-label': t('back')}, [icon('fa-chevron-left')]),
+            h('span', {"class": 'cwb-name', text: B.cfg.name, title: B.cfg.name}),
+            h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('boardmenu'), 'aria-label': t('boardmenu'), onclick: (e) => this.boardMenu(e.currentTarget)},
                 [icon('fa-bars')]),
         ]);
         this.ui.appendChild(this.topleft);
 
         // Page tabs.
-        this.tabs = h('div', {class: 'cwb-pages cwb-card', role: 'tablist', 'aria-label': t('pages')});
+        this.tabs = h('div', {"class": 'cwb-pages cwb-card', role: 'tablist', 'aria-label': t('pages')});
         this.ui.appendChild(this.tabs);
 
         // Top right.
-        this.avatars = h('div', {class: 'cwb-avatars', role: 'button', tabindex: 0, title: t('people'), onclick: () => this.panels.open('people'),
+        this.avatars = h('div', {"class": 'cwb-avatars', role: 'button', tabindex: 0, title: t('people'), onclick: () => this.panels.open('people'),
             onkeydown: (e) => (e.key === 'Enter' ? this.panels.open('people') : null)});
-        this.statusDot = h('span', {class: 'cwb-status', role: 'img', 'aria-label': t('status_connecting'), title: t('status_connecting')});
-        this.presentBtn = h('button', {type: 'button', class: 'cwb-pill', onclick: () => B.togglePresent(), title: t('present_tip')},
+        this.statusDot = h('span', {"class": 'cwb-status', role: 'img', 'aria-label': t('status_connecting'), title: t('status_connecting')});
+        this.presentBtn = h('button', {type: 'button', "class": 'cwb-pill', onclick: () => B.togglePresent(), title: t('present_tip')},
             [icon('fa-display'), h('span', {text: t('present')})]);
-        this.handBtn = h('button', {type: 'button', class: 'cwb-iconbtn', title: t('hand'), 'aria-label': t('hand'), 'aria-pressed': 'false',
+        this.handBtn = h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('hand'), 'aria-label': t('hand'), 'aria-pressed': 'false',
             onclick: () => B.toggleHand()}, [icon('fa-hand')]);
         this.drawerBtns = {};
         const dbtn = (id, ic, label) => {
-            const b = h('button', {type: 'button', class: 'cwb-iconbtn', title: label, 'aria-label': label, onclick: () => this.panels.toggle(id)}, [icon(ic)]);
+            const b = h('button', {type: 'button', "class": 'cwb-iconbtn', title: label, 'aria-label': label, onclick: () => this.panels.toggle(id)}, [icon(ic)]);
             this.drawerBtns[id] = b;
             return b;
         };
-        this.commentBadge = h('span', {class: 'cwb-badge', hidden: true});
+        this.commentBadge = h('span', {"class": 'cwb-badge', hidden: true});
         const commentBtn = dbtn('comments', 'fa-comments', t('panel_comments'));
         commentBtn.appendChild(this.commentBadge);
-        this.topright = h('div', {class: 'cwb-topright cwb-card'}, [
+        this.topright = h('div', {"class": 'cwb-topright cwb-card'}, [
             this.statusDot, this.avatars, this.presentBtn, this.handBtn, commentBtn, dbtn('outline', 'fa-list-ul', t('panel_outline')),
             dbtn('history', 'fa-clock-rotate-left', t('panel_history')),
-            h('button', {type: 'button', class: 'cwb-iconbtn', title: t('fullscreen'), 'aria-label': t('fullscreen'), onclick: () => this.fullscreen()},
+            h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('fullscreen'), 'aria-label': t('fullscreen'), onclick: () => this.fullscreen()},
                 [icon('fa-expand')]),
         ]);
         this.ui.appendChild(this.topright);
 
         // Bottom left: undo, redo.
-        this.undoBtn = h('button', {type: 'button', class: 'cwb-iconbtn', title: t('undo') + ' (Ctrl+Z)', 'aria-label': t('undo'), onclick: () => B.undo()}, [icon('fa-rotate-left')]);
-        this.redoBtn = h('button', {type: 'button', class: 'cwb-iconbtn', title: t('redo') + ' (Ctrl+Shift+Z)', 'aria-label': t('redo'), onclick: () => B.redo()}, [icon('fa-rotate-right')]);
-        this.bottomleft = h('div', {class: 'cwb-bottomleft cwb-card'}, [this.undoBtn, this.redoBtn]);
+        this.undoBtn = h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('undo') + ' (Ctrl+Z)', 'aria-label': t('undo'), onclick: () => B.undo()}, [icon('fa-rotate-left')]);
+        this.redoBtn = h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('redo') + ' (Ctrl+Shift+Z)', 'aria-label': t('redo'), onclick: () => B.redo()}, [icon('fa-rotate-right')]);
+        this.bottomleft = h('div', {"class": 'cwb-bottomleft cwb-card'}, [this.undoBtn, this.redoBtn]);
         this.ui.appendChild(this.bottomleft);
 
         // Bottom right: minimap and zoom.
-        this.mini = h('canvas', {class: 'cwb-mini cwb-card', width: 200, height: 130, title: t('minimap')});
+        this.mini = h('canvas', {"class": 'cwb-mini cwb-card', width: 200, height: 130, title: t('minimap')});
         this.mini.addEventListener('pointerdown', (e) => this.miniDown(e));
-        this.zoomLabel = h('button', {type: 'button', class: 'cwb-zoomval', title: t('zoom_reset'), onclick: () => B.zoomTo(1)}, ['100%']);
-        this.bottomright = h('div', {class: 'cwb-bottomright'}, [
+        this.zoomLabel = h('button', {type: 'button', "class": 'cwb-zoomval', title: t('zoom_reset'), onclick: () => B.zoomTo(1)}, ['100%']);
+        this.bottomright = h('div', {"class": 'cwb-bottomright'}, [
             this.mini,
-            h('div', {class: 'cwb-zoom cwb-card'}, [
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('zoom_out'), 'aria-label': t('zoom_out'), onclick: () => B.zoomBy(0.8)}, [icon('fa-minus')]),
+            h('div', {"class": 'cwb-zoom cwb-card'}, [
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('zoom_out'), 'aria-label': t('zoom_out'), onclick: () => B.zoomBy(0.8)}, [icon('fa-minus')]),
                 this.zoomLabel,
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('zoom_in'), 'aria-label': t('zoom_in'), onclick: () => B.zoomBy(1.25)}, [icon('fa-plus')]),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('zoom_fit') + ' (Shift+1)', 'aria-label': t('zoom_fit'), onclick: () => B.zoomFit()}, [icon('fa-maximize')]),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('minimap'), 'aria-label': t('minimap'), onclick: () => {
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('zoom_in'), 'aria-label': t('zoom_in'), onclick: () => B.zoomBy(1.25)}, [icon('fa-plus')]),
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('zoom_fit') + ' (Shift+1)', 'aria-label': t('zoom_fit'), onclick: () => B.zoomFit()}, [icon('fa-maximize')]),
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('minimap'), 'aria-label': t('minimap'), onclick: () => {
                     B.prefs.minimap = !B.prefs.minimap;
                     B.savePrefs();
                 }}, [icon('fa-map')]),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('shortcuts'), 'aria-label': t('shortcuts'), onclick: () => this.help()}, [icon('fa-keyboard')]),
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('shortcuts'), 'aria-label': t('shortcuts'), onclick: () => this.help()}, [icon('fa-keyboard')]),
             ]),
         ]);
         this.ui.appendChild(this.bottomright);
 
         // Bottom centre: reactions, voting, banners.
-        this.reactions = h('div', {class: 'cwb-reactions cwb-card'},
-            ['👍', '❤️', '🎉', '👏', '😂', '🤔'].map((ch) => h('button', {type: 'button', class: 'cwb-react', 'aria-label': ch, onclick: () => B.react(ch)}, [ch])));
-        this.voteChip = h('div', {class: 'cwb-chip cwb-card', hidden: true});
-        this.banner = h('div', {class: 'cwb-banner cwb-card', hidden: true});
-        this.bottomcenter = h('div', {class: 'cwb-bottomcenter'}, [this.banner, this.voteChip, this.reactions]);
+        this.reactions = h('div', {"class": 'cwb-reactions cwb-card'},
+            ['👍', '❤️', '🎉', '👏', '😂', '🤔'].map((ch) => h('button', {type: 'button', "class": 'cwb-react', 'aria-label': ch, onclick: () => B.react(ch)}, [ch])));
+        this.voteChip = h('div', {"class": 'cwb-chip cwb-card', hidden: true});
+        this.banner = h('div', {"class": 'cwb-banner cwb-card', hidden: true});
+        this.bottomcenter = h('div', {"class": 'cwb-bottomcenter'}, [this.banner, this.voteChip, this.reactions]);
         this.ui.appendChild(this.bottomcenter);
 
-        this.ctx = h('div', {class: 'cwb-ctx cwb-card', hidden: true, role: 'toolbar', 'aria-label': t('selection_tools')});
+        this.ctx = h('div', {"class": 'cwb-ctx cwb-card', hidden: true, role: 'toolbar', 'aria-label': t('selection_tools')});
         this.ui.appendChild(this.ctx);
         this.panels = new Panels(B, this);
         this.panels.build();
-        this.toastBox = h('div', {class: 'cwb-toasts', 'aria-hidden': 'true'});
+        this.toastBox = h('div', {"class": 'cwb-toasts', 'aria-hidden': 'true'});
         this.root.appendChild(this.toastBox);
         this.root.addEventListener('keydown', (e) => this.keydown(e));
         this.root.addEventListener('keyup', (e) => B.tools.keyup(e));
@@ -222,7 +226,7 @@ export class UI {
     }
 
     toast(text, kind = 'info', ms = 3200) {
-        const el = h('div', {class: 'cwb-toast cwb-toast-' + kind, text});
+        const el = h('div', {"class": 'cwb-toast cwb-toast-' + kind, text});
         this.toastBox.appendChild(el);
         this.announce(text);
         setTimeout(() => el.classList.add('cwb-out'), ms);
@@ -290,7 +294,7 @@ export class UI {
      */
     popover(anchor, content, opts = {}) {
         this.closePop();
-        const el = h('div', {class: 'cwb-pop cwb-card ' + (opts.class || '')}, [content]);
+        const el = h('div', {"class": 'cwb-pop cwb-card ' + (opts.class || '')}, [content]);
         this.layer.appendChild(el);
         const a = anchor.getBoundingClientRect();
         const r = this.root.getBoundingClientRect();
@@ -322,10 +326,10 @@ export class UI {
     }
 
     swatches(colours, current, onpick, opts = {}) {
-        return h('div', {class: 'cwb-swatches'}, colours.map((c) => h('button', {
-            type: 'button', class: 'cwb-swatch' + (c === current ? ' on' : '') + (c === 'transparent' ? ' none' : ''), 'aria-label': c === 'transparent' ? this.t('none') : c,
+        return h('div', {"class": 'cwb-swatches'}, colours.map((c) => h('button', {
+            type: 'button', "class": 'cwb-swatch' + (c === current ? ' on' : '') + (c === 'transparent' ? ' none' : ''), 'aria-label': c === 'transparent' ? this.t('none') : c,
             title: c === 'transparent' ? this.t('none') : c, style: {background: c === 'transparent' ? '' : c}, onclick: () => onpick(c),
-        })).concat(opts.custom ? [h('label', {class: 'cwb-swatch cwb-custom', title: this.t('custom_colour')}, [
+        })).concat(opts.custom ? [h('label', {"class": 'cwb-swatch cwb-custom', title: this.t('custom_colour')}, [
             h('input', {type: 'color', value: /^#[0-9a-f]{6}$/i.test(current) ? current : '#2f6fed', onchange: (e) => onpick(e.target.value)}),
         ])] : []));
     }
@@ -334,8 +338,8 @@ export class UI {
         const B = this.B;
         const t = this.t;
         const btn = this.toolButtons.get(id === 'shapes' ? 'shape' : id) || this.toolButtons.get('more');
-        const row = (items) => h('div', {class: 'cwb-fly'}, items);
-        const toolBtn = (tool, ic, label, extra) => h('button', {type: 'button', class: 'cwb-flybtn' + (B.tool === tool ? ' on' : ''), title: label, 'aria-label': label,
+        const row = (items) => h('div', {"class": 'cwb-fly'}, items);
+        const toolBtn = (tool, ic, label, extra) => h('button', {type: 'button', "class": 'cwb-flybtn' + (B.tool === tool ? ' on' : ''), title: label, 'aria-label': label,
             onclick: () => {
                 if (extra) {
                     extra();
@@ -348,28 +352,28 @@ export class UI {
             content = row([toolBtn('select', 'select', t('tool_select') + ' (V)'), toolBtn('hand', 'hand', t('tool_hand') + ' (H)'),
                 toolBtn('laser', 'laser', t('tool_laser') + ' (Z)')]);
         } else if (id === 'sticky') {
-            content = h('div', {class: 'cwb-flycol'}, [
+            content = h('div', {"class": 'cwb-flycol'}, [
                 this.swatches(STICKY, B.style.co, (c) => {
                     B.styleSelection({co: c});
                     this.flyout('sticky');
                 }),
-                h('div', {class: 'cwb-hint', text: t('sticky_hint')}),
+                h('div', {"class": 'cwb-hint', text: t('sticky_hint')}),
             ]);
         } else if (id === 'shape' || id === 'shapes' || SHAPES.some((s) => s[0] === id)) {
             content = row(SHAPES.map(([k, l]) => toolBtn(k, k, t(l), () => {
                 this.shapeTool = k;
-                this.toolButtons.get('shape').replaceChildren(icon(k), h('span', {class: 'cwb-corner'}));
+                this.toolButtons.get('shape').replaceChildren(icon(k), h('span', {"class": 'cwb-corner'}));
             })));
         } else if (id === 'line') {
             const kinds = [['straight', 'line', t('route_straight')], ['elbow', 'elbow', t('route_elbow')], ['curved', 'curved', t('route_curved')]];
-            content = row(kinds.map(([k, ic, l]) => h('button', {type: 'button', class: 'cwb-flybtn' + (B.style.rt === k ? ' on' : ''), title: l, 'aria-label': l,
+            content = row(kinds.map(([k, ic, l]) => h('button', {type: 'button', "class": 'cwb-flybtn' + (B.style.rt === k ? ' on' : ''), title: l, 'aria-label': l,
                 onclick: () => {
                     B.setStyle({rt: k});
                     B.setTool('line');
                     this.closePop();
                 }}, [icon(ic)])));
         } else if (id === 'pen') {
-            content = h('div', {class: 'cwb-flycol'}, [
+            content = h('div', {"class": 'cwb-flycol'}, [
                 row([toolBtn('pen', 'pen', t('tool_pen') + ' (P)'), toolBtn('marker', 'marker', t('tool_marker') + ' (M)'), toolBtn('eraser', 'eraser', t('tool_eraser') + ' (E)')]),
                 this.swatches(STROKES, B.style.st, (c) => {
                     B.styleSelection({st: c});
@@ -381,7 +385,7 @@ export class UI {
                 }),
             ]);
         } else if (id === 'emoji') {
-            content = h('div', {class: 'cwb-emojis'}, EMOJI.map((ch) => h('button', {type: 'button', class: 'cwb-emoji' + (ch === B.stamp ? ' on' : ''), 'aria-label': ch,
+            content = h('div', {"class": 'cwb-emojis'}, EMOJI.map((ch) => h('button', {type: 'button', "class": 'cwb-emoji' + (ch === B.stamp ? ' on' : ''), 'aria-label': ch,
                 onclick: () => {
                     B.stamp = ch;
                     B.setTool('emoji');
@@ -389,7 +393,7 @@ export class UI {
                     this.toolButtons.get('emoji').title = t('tool_stamp') + ' ' + ch;
                 }}, [ch])));
         } else if (id === 'more') {
-            content = h('div', {class: 'cwb-flycol cwb-menu-list'}, [
+            content = h('div', {"class": 'cwb-flycol cwb-menu-list'}, [
                 this.menuItem('image', t('tool_image'), 'I', () => B.pickImage()),
                 this.menuItem('link', t('tool_link'), '', () => this.panels.linkDialog()),
                 this.menuItem('timer', t('tool_timer'), '', () => this.panels.timerDialog()),
@@ -405,15 +409,15 @@ export class UI {
     }
 
     menuItem(ic, label, key, onclick, opts = {}) {
-        return h('button', {type: 'button', class: 'cwb-menuitem' + (opts.danger ? ' danger' : ''), disabled: opts.disabled, role: 'menuitem', onclick: () => {
+        return h('button', {type: 'button', "class": 'cwb-menuitem' + (opts.danger ? ' danger' : ''), disabled: opts.disabled, role: 'menuitem', onclick: () => {
             this.closeMenus();
             onclick();
-        }}, [icon(ic), h('span', {class: 'cwb-mlabel', text: label}), key ? h('kbd', {text: key}) : null]);
+        }}, [icon(ic), h('span', {"class": 'cwb-mlabel', text: label}), key ? h('kbd', {text: key}) : null]);
     }
 
     widthRow(current, onpick) {
-        return h('div', {class: 'cwb-widths', role: 'group', 'aria-label': this.t('stroke_width')}, [1, 2, 4, 8, 14].map((w) => h('button', {
-            type: 'button', class: 'cwb-width' + (w === current ? ' on' : ''), title: w + 'px', 'aria-label': w + 'px', onclick: () => onpick(w),
+        return h('div', {"class": 'cwb-widths', role: 'group', 'aria-label': this.t('stroke_width')}, [1, 2, 4, 8, 14].map((w) => h('button', {
+            type: 'button', "class": 'cwb-width' + (w === current ? ' on' : ''), title: w + 'px', 'aria-label': w + 'px', onclick: () => onpick(w),
         }, [h('span', {style: {height: Math.max(1, w) + 'px'}})])));
     }
 
@@ -433,7 +437,7 @@ export class UI {
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         }
         const sel = this.toolButtons.get('select');
-        sel.replaceChildren(icon(B.tool === 'hand' ? 'hand' : (B.tool === 'laser' ? 'laser' : 'select')), h('span', {class: 'cwb-corner'}));
+        sel.replaceChildren(icon(B.tool === 'hand' ? 'hand' : (B.tool === 'laser' ? 'laser' : 'select')), h('span', {"class": 'cwb-corner'}));
         this.root.classList.toggle('cwb-tool-draw', !['select', 'hand'].includes(B.tool));
         this.selectionChanged();
     }
@@ -470,17 +474,17 @@ export class UI {
         this.tabs.replaceChildren();
         B.pages.forEach((p, i) => {
             const on = B.doc && p.id === B.doc.pageid;
-            const tab = h('button', {type: 'button', class: 'cwb-tab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on ? 'true' : 'false', title: p.title,
+            const tab = h('button', {type: 'button', "class": 'cwb-tab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on ? 'true' : 'false', title: p.title,
                 onclick: () => (on ? this.pageMenu(tab, p) : B.switchPage(p.id)),
                 oncontextmenu: (e) => {
                     e.preventDefault();
                     this.pageMenu(tab, p);
-                }}, [h('span', {class: 'cwb-tabn', text: String(i + 1)}), h('span', {class: 'cwb-tabt', text: p.title})]);
+                }}, [h('span', {"class": 'cwb-tabn', text: String(i + 1)}), h('span', {"class": 'cwb-tabt', text: p.title})]);
             this.tabs.appendChild(tab);
         });
         const addable = B.caps.draw && !B.set.lk && B.set.em !== 2 || B.manage;
         if (addable) {
-            this.tabs.appendChild(h('button', {type: 'button', class: 'cwb-tab cwb-tabadd', title: t('page_add'), 'aria-label': t('page_add'),
+            this.tabs.appendChild(h('button', {type: 'button', "class": 'cwb-tab cwb-tabadd', title: t('page_add'), 'aria-label': t('page_add'),
                 onclick: () => B.pageAction('add', 0, '')}, [icon('fa-plus')]));
         }
         this.tabs.hidden = B.pages.length < 2 && !addable;
@@ -491,7 +495,7 @@ export class UI {
         const t = this.t;
         const idx = B.pages.findIndex((p) => p.id === page.id);
         const canManage = B.manage || B.set.em === 0;
-        const list = h('div', {class: 'cwb-flycol cwb-menu-list'}, [
+        const list = h('div', {"class": 'cwb-flycol cwb-menu-list'}, [
             this.menuItem('fa-pen', t('page_rename'), '', () => this.panels.prompt(t('page_rename'), page.title, (v) => B.pageAction('rename', page.id, v)), {disabled: !canManage}),
             this.menuItem('fa-clone', t('page_duplicate'), '', () => B.pageAction('duplicate', page.id, '')),
             this.menuItem('fa-arrow-left', t('page_left'), '', () => B.pageAction('left', page.id, ''), {disabled: idx < 1 || !canManage}),
@@ -519,7 +523,7 @@ export class UI {
             this.menuItem('fa-keyboard', t('shortcuts'), '?', () => this.help()),
             this.menuItem('fa-magnifying-glass', t('palette'), 'Ctrl+K', () => this.palette()),
         ];
-        this.popover(anchor, h('div', {class: 'cwb-flycol cwb-menu-list'}, items), {side: 'below'});
+        this.popover(anchor, h('div', {"class": 'cwb-flycol cwb-menu-list'}, items), {side: 'below'});
     }
 
     help() {
@@ -541,11 +545,11 @@ export class UI {
         const t = this.t;
         const list = [...B.people.values()].filter((p) => !p.idle || p.hand).slice(0, 5);
         const all = B.people.size;
-        const faces = list.map((p) => h('span', {class: 'cwb-avatar' + (p.hand ? ' hand' : '') + (B.following === p.id ? ' follow' : ''),
+        const faces = list.map((p) => h('span', {"class": 'cwb-avatar' + (p.hand ? ' hand' : '') + (B.following === p.id ? ' follow' : ''),
             style: {background: p.color}, title: p.name + (p.present ? ' - ' + t('presenting') : ''), text: p.hand ? '✋' : initials(p.name)}));
-        faces.push(h('span', {class: 'cwb-avatar me', style: {background: B.me.color}, title: B.me.name + ' (' + t('you') + ')', text: initials(B.me.name)}));
+        faces.push(h('span', {"class": 'cwb-avatar me', style: {background: B.me.color}, title: B.me.name + ' (' + t('you') + ')', text: initials(B.me.name)}));
         if (all > 5) {
-            faces.push(h('span', {class: 'cwb-avatar more', text: '+' + (all - 5)}));
+            faces.push(h('span', {"class": 'cwb-avatar more', text: '+' + (all - 5)}));
         }
         this.avatars.replaceChildren(...faces);
         this.handBtn.classList.toggle('on', B.hand);
@@ -557,10 +561,10 @@ export class UI {
         this.banner.replaceChildren();
         if (B.following) {
             const p = B.people.get(B.following);
-            this.banner.append(h('span', {text: t('following', p ? p.name : '')}), h('button', {type: 'button', class: 'btn btn-sm btn-light', onclick: () => B.follow(0), text: t('unfollow')}));
+            this.banner.append(h('span', {text: t('following', p ? p.name : '')}), h('button', {type: 'button', "class": 'btn btn-sm btn-light', onclick: () => B.follow(0), text: t('unfollow')}));
             this.banner.hidden = false;
         } else if (presenter) {
-            this.banner.append(h('span', {text: t('is_presenting', presenter.name)}), h('button', {type: 'button', class: 'btn btn-sm btn-primary', onclick: () => B.follow(presenter.id), text: t('follow')}));
+            this.banner.append(h('span', {text: t('is_presenting', presenter.name)}), h('button', {type: 'button', "class": 'btn btn-sm btn-primary', onclick: () => B.follow(presenter.id), text: t('follow')}));
         }
         this.panels.refresh('people');
     }
@@ -592,7 +596,9 @@ export class UI {
         if (!ev.remote || (ev.ids && this.B.R.state.selection.size)) {
             this.reposition();
         }
-        this.redrawMini && this.redrawMini();
+        if (this.redrawMini) {
+            this.redrawMini();
+        }
         this.panels.docChanged(ev);
     }
 
@@ -619,7 +625,9 @@ export class UI {
     viewMoved() {
         this.zoomLabel.textContent = Math.round(this.B.R.view.z * 100) + '%';
         this.reposition();
-        this.redrawMini && this.redrawMini();
+        if (this.redrawMini) {
+            this.redrawMini();
+        }
         if (this.editor) {
             this.placeEditor();
         }
@@ -771,7 +779,7 @@ export class UI {
                     this.openComment(row.id, true);
                 }, {disabled: !B.canCreate('comment')}));
             }
-            list.push(h('hr', {class: 'cwb-sep'}));
+            list.push(h('hr', {"class": 'cwb-sep'}));
             list.push(this.menuItem('fa-layer-group', t('bring_front'), ']', () => B.order(true), {disabled: !can.length}));
             list.push(this.menuItem('fa-layer-group', t('send_back'), '[', () => B.order(false), {disabled: !can.length}));
             list.push(this.menuItem('fa-object-group', sel.some((r) => r.d.g) ? t('ungroup') : t('group'), 'Ctrl+G',
@@ -781,7 +789,7 @@ export class UI {
                 list.push(this.menuItem(locked ? 'fa-lock-open' : 'fa-lock', locked ? t('unlock') : t('lock'), '', () => B.lockSelection(!locked)));
             }
             list.push(this.menuItem('fa-magnifying-glass-plus', t('zoom_selection'), '', () => B.zoomSelection()));
-            list.push(h('hr', {class: 'cwb-sep'}));
+            list.push(h('hr', {"class": 'cwb-sep'}));
             list.push(this.menuItem('fa-trash', t('delete'), 'Del', () => B.deleteSelection(), {danger: true, disabled: !can.length}));
         } else {
             list.push(this.menuItem('fa-paste', t('paste'), 'Ctrl+V', () => B.paste([wx, wy]), {disabled: !B.clip && !B.canCreate('rect')}));
@@ -810,7 +818,7 @@ export class UI {
             list.push(this.menuItem('fa-maximize', t('zoom_fit'), 'Shift+1', () => B.zoomFit()));
             list.push(this.menuItem('fa-thumbtack', t('ping_here'), '', () => B.ping()));
         }
-        const menu = h('div', {class: 'cwb-menu cwb-card cwb-menu-list', role: 'menu'}, list);
+        const menu = h('div', {"class": 'cwb-menu cwb-card cwb-menu-list', role: 'menu'}, list);
         this.layer.appendChild(menu);
         const w = menu.offsetWidth;
         const hh = menu.offsetHeight;
@@ -850,7 +858,7 @@ export class UI {
         }
         this.finishEdit();
         const field = ['frame', 'link'].includes(row.t) ? 'tt' : 'tx';
-        const ta = h('textarea', {class: 'cwb-editor', rows: 1, spellcheck: 'true', 'aria-label': this.t('edit_text'), maxlength: field === 'tt' ? 120 : 2000});
+        const ta = h('textarea', {"class": 'cwb-editor', rows: 1, spellcheck: 'true', 'aria-label': this.t('edit_text'), maxlength: field === 'tt' ? 120 : 2000});
         ta.value = row.d[field] || '';
         this.layer.appendChild(ta);
         this.editor = {id: row.id, ta, field, isNew: !(row.d[field]), type: row.t, t0: Date.now()};
@@ -1004,7 +1012,7 @@ export class UI {
             return;
         }
         const t = this.t;
-        const el = h('div', {class: 'cwb-comment cwb-card', role: 'dialog', 'aria-label': t('comment')});
+        const el = h('div', {"class": 'cwb-comment cwb-card', role: 'dialog', 'aria-label': t('comment')});
         this.layer.appendChild(el);
         this.commentPop = {id, el, isNew};
         const render = () => {
@@ -1016,7 +1024,7 @@ export class UI {
             const author = (B.users[r.u] || {n: '?'}).n;
             const mine = B.can(r);
             const replies = (B.doc.derived().replies.get(id) || []).slice().sort((a, b) => a.z - b.z);
-            const ta = h('textarea', {class: 'form-control form-control-sm', rows: 2, placeholder: t('comment_placeholder'), maxlength: 2000, 'aria-label': t('comment')});
+            const ta = h('textarea', {"class": 'form-control form-control-sm', rows: 2, placeholder: t('comment_placeholder'), maxlength: 2000, 'aria-label': t('comment')});
             const send = () => {
                 const v = ta.value.trim();
                 if (!v) {
@@ -1041,28 +1049,28 @@ export class UI {
                     this.closeCommentPop();
                 }
             });
-            const post = (name, time, text) => h('div', {class: 'cwb-cpost'}, [
-                h('div', {class: 'cwb-chead'}, [h('strong', {text: name}), h('span', {class: 'text-muted small', text: time})]),
-                h('div', {class: 'cwb-ctext', text}),
+            const post = (name, time, text) => h('div', {"class": 'cwb-cpost'}, [
+                h('div', {"class": 'cwb-chead'}, [h('strong', {text: name}), h('span', {"class": 'text-muted small', text: time})]),
+                h('div', {"class": 'cwb-ctext', text}),
             ]);
             const kids = [];
-            kids.push(h('div', {class: 'cwb-cbar'}, [
-                h('span', {class: 'cwb-ctitle', text: r.d.rs ? t('comment_resolved') : t('comment')}),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: r.d.rs ? t('reopen') : t('resolve'), 'aria-label': r.d.rs ? t('reopen') : t('resolve'),
+            kids.push(h('div', {"class": 'cwb-cbar'}, [
+                h('span', {"class": 'cwb-ctitle', text: r.d.rs ? t('comment_resolved') : t('comment')}),
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: r.d.rs ? t('reopen') : t('resolve'), 'aria-label': r.d.rs ? t('reopen') : t('resolve'),
                     disabled: !(B.can(r) || B.manage) || !r.d.tx, onclick: () => {
                         B.doc.begin();
                         B.doc.patch(id, {rs: r.d.rs ? 0 : 1});
                         B.doc.end();
                         render();
                     }}, [icon(r.d.rs ? 'fa-rotate-left' : 'fa-circle-check')]),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('delete'), 'aria-label': t('delete'), disabled: !mine, onclick: () => {
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('delete'), 'aria-label': t('delete'), disabled: !mine, onclick: () => {
                     B.doc.begin();
                     (B.doc.derived().replies.get(id) || []).forEach((x) => B.doc.remove(x.id));
                     B.doc.remove(id);
                     B.doc.end();
                     this.closeCommentPop();
                 }}, [icon('fa-trash')]),
-                h('button', {type: 'button', class: 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.closeCommentPop()}, [icon('fa-xmark')]),
+                h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.closeCommentPop()}, [icon('fa-xmark')]),
             ]));
             if (r.d.tx) {
                 kids.push(post(author, '', r.d.tx));
@@ -1072,7 +1080,7 @@ export class UI {
             }
             if (B.canCreate('reply')) {
                 kids.push(ta);
-                kids.push(h('div', {class: 'cwb-cfoot'}, [h('button', {type: 'button', class: 'btn btn-sm btn-primary', onclick: send, text: r.d.tx ? t('reply') : t('post')})]));
+                kids.push(h('div', {"class": 'cwb-cfoot'}, [h('button', {type: 'button', "class": 'btn btn-sm btn-primary', onclick: send, text: r.d.tx ? t('reply') : t('post')})]));
             }
             el.replaceChildren(...kids);
             this.placeComment();
@@ -1214,12 +1222,12 @@ export class UI {
         };
         const colourBtn = (label, key, palette, opts = {}) => {
             const cur = get(key, '#1e1e1e');
-            const b = h('button', {type: 'button', class: 'cwb-iconbtn cwb-colorbtn', title: label, 'aria-label': label, disabled: !editable}, [
-                h('span', {class: 'cwb-dot' + (cur === 'transparent' ? ' none' : ''), style: {background: cur === 'transparent' ? '' : cur}}),
-                opts.tag ? h('span', {class: 'cwb-tag', text: opts.tag}) : null,
+            const b = h('button', {type: 'button', "class": 'cwb-iconbtn cwb-colorbtn', title: label, 'aria-label': label, disabled: !editable}, [
+                h('span', {"class": 'cwb-dot' + (cur === 'transparent' ? ' none' : ''), style: {background: cur === 'transparent' ? '' : cur}}),
+                opts.tag ? h('span', {"class": 'cwb-tag', text: opts.tag}) : null,
             ]);
             b.addEventListener('click', () => {
-                const box = h('div', {class: 'cwb-flycol'}, [this.swatches(palette, get(key, ''), (c) => {
+                const box = h('div', {"class": 'cwb-flycol'}, [this.swatches(palette, get(key, ''), (c) => {
                     apply({[key]: c});
                     this.closePop();
                 }, {custom: !opts.nocustom})]);
@@ -1227,7 +1235,7 @@ export class UI {
             });
             return b;
         };
-        const sep = () => h('span', {class: 'cwb-vsep'});
+        const sep = () => h('span', {"class": 'cwb-vsep'});
         const parts = [];
         if (has('sticky')) {
             parts.push(colourBtn(t('colour'), 'co', STICKY));
@@ -1240,30 +1248,30 @@ export class UI {
         }
         if (has('rect', 'ellipse', 'diamond', 'triangle', 'hexagon', 'star', 'line', 'pen')) {
             parts.push(colourBtn(t('stroke'), 'st', STROKES, {tag: has('pen', 'line') ? '' : 'S'}));
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('stroke_width'), 'aria-label': t('stroke_width'), disabled: !editable, onclick: (ev) => {
-                this.popover(ev.currentTarget, h('div', {class: 'cwb-flycol'}, [
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('stroke_width'), 'aria-label': t('stroke_width'), disabled: !editable, onclick: (ev) => {
+                this.popover(ev.currentTarget, h('div', {"class": 'cwb-flycol'}, [
                     this.widthRow(get('sw', 2), (w) => {
                         apply({sw: w});
                     }),
-                    h('div', {class: 'cwb-row'}, ['solid', 'dashed', 'dotted'].map((s) => h('button', {type: 'button', class: 'cwb-pillbtn' + (get('ds', 'solid') === s ? ' on' : ''),
+                    h('div', {"class": 'cwb-row'}, ['solid', 'dashed', 'dotted'].map((s) => h('button', {type: 'button', "class": 'cwb-pillbtn' + (get('ds', 'solid') === s ? ' on' : ''),
                         text: t('dash_' + s), onclick: () => apply({ds: s})}))),
-                    has('rect', 'ellipse', 'diamond', 'triangle', 'hexagon', 'star', 'line') ? h('label', {class: 'cwb-check'}, [
+                    has('rect', 'ellipse', 'diamond', 'triangle', 'hexagon', 'star', 'line') ? h('label', {"class": 'cwb-check'}, [
                         h('input', {type: 'checkbox', checked: get('rg', 0) ? true : null, onchange: (e) => apply({rg: e.target.checked ? 1 : 0})}), ' ' + t('sketchy')]) : null,
-                    h('label', {class: 'cwb-range'}, [t('opacity'), h('input', {type: 'range', min: 10, max: 100, step: 5, value: get('op', 100), oninput: (e) => apply({op: Number(e.target.value)})})]),
+                    h('label', {"class": 'cwb-range'}, [t('opacity'), h('input', {type: 'range', min: 10, max: 100, step: 5, value: get('op', 100), oninput: (e) => apply({op: Number(e.target.value)})})]),
                 ]), {side: 'above'});
             }}, [icon('fa-pen-ruler')]));
         }
         if (has('line')) {
             const heads = [['none', 'none'], ['arrow', 'arrow'], ['dot', 'dot'], ['bar', 'bar']];
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('line_ends'), 'aria-label': t('line_ends'), disabled: !editable, onclick: (ev) => {
-                const group = (key, label) => h('div', {class: 'cwb-row'}, [h('span', {class: 'cwb-rowl', text: label})].concat(heads.map(([k]) => h('button', {
-                    type: 'button', class: 'cwb-pillbtn' + (get(key, key === 'ea' ? 'arrow' : 'none') === k ? ' on' : ''), text: t('end_' + k),
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('line_ends'), 'aria-label': t('line_ends'), disabled: !editable, onclick: (ev) => {
+                const group = (key, label) => h('div', {"class": 'cwb-row'}, [h('span', {"class": 'cwb-rowl', text: label})].concat(heads.map(([k]) => h('button', {
+                    type: 'button', "class": 'cwb-pillbtn' + (get(key, key === 'ea' ? 'arrow' : 'none') === k ? ' on' : ''), text: t('end_' + k),
                     onclick: () => apply({[key]: k})}))));
-                this.popover(ev.currentTarget, h('div', {class: 'cwb-flycol'}, [group('sa', t('line_start')), group('ea', t('line_end'))]), {side: 'above'});
+                this.popover(ev.currentTarget, h('div', {"class": 'cwb-flycol'}, [group('sa', t('line_start')), group('ea', t('line_end'))]), {side: 'above'});
             }}, [icon('arrow')]));
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('line_route'), 'aria-label': t('line_route'), disabled: !editable, onclick: (ev) => {
-                this.popover(ev.currentTarget, h('div', {class: 'cwb-fly'}, [['straight', 'line'], ['elbow', 'elbow'], ['curved', 'curved']].map(([k, ic]) => h('button', {
-                    type: 'button', class: 'cwb-flybtn' + (get('rt', 'straight') === k ? ' on' : ''), title: t('route_' + k), 'aria-label': t('route_' + k),
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('line_route'), 'aria-label': t('line_route'), disabled: !editable, onclick: (ev) => {
+                this.popover(ev.currentTarget, h('div', {"class": 'cwb-fly'}, [['straight', 'line'], ['elbow', 'elbow'], ['curved', 'curved']].map(([k, ic]) => h('button', {
+                    type: 'button', "class": 'cwb-flybtn' + (get('rt', 'straight') === k ? ' on' : ''), title: t('route_' + k), 'aria-label': t('route_' + k),
                     onclick: () => {
                         apply({rt: k});
                         this.closePop();
@@ -1274,35 +1282,35 @@ export class UI {
             if (has('text')) {
                 parts.push(colourBtn(t('text_colour'), 'st', STROKES, {tag: 'A'}));
             }
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('text_options'), 'aria-label': t('text_options'), disabled: !editable, onclick: (ev) => {
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('text_options'), 'aria-label': t('text_options'), disabled: !editable, onclick: (ev) => {
                 const sizes = [14, 18, 24, 32, 48, 72];
-                this.popover(ev.currentTarget, h('div', {class: 'cwb-flycol'}, [
-                    h('div', {class: 'cwb-row'}, sizes.map((s) => h('button', {type: 'button', class: 'cwb-pillbtn' + (get('fs', 0) === s ? ' on' : ''), text: String(s), onclick: () => apply({fs: s})}))
-                        .concat(has('sticky') ? [h('button', {type: 'button', class: 'cwb-pillbtn' + (!first.fs ? ' on' : ''), text: t('auto'), onclick: () => apply({fs: undefined})})] : [])),
-                    h('div', {class: 'cwb-row'}, ['sans', 'hand', 'serif', 'mono'].map((f) => h('button', {type: 'button', class: 'cwb-pillbtn' + (get('ff', 'sans') === f ? ' on' : ''),
+                this.popover(ev.currentTarget, h('div', {"class": 'cwb-flycol'}, [
+                    h('div', {"class": 'cwb-row'}, sizes.map((s) => h('button', {type: 'button', "class": 'cwb-pillbtn' + (get('fs', 0) === s ? ' on' : ''), text: String(s), onclick: () => apply({fs: s})}))
+                        .concat(has('sticky') ? [h('button', {type: 'button', "class": 'cwb-pillbtn' + (!first.fs ? ' on' : ''), text: t('auto'), onclick: () => apply({fs: undefined})})] : [])),
+                    h('div', {"class": 'cwb-row'}, ['sans', 'hand', 'serif', 'mono'].map((f) => h('button', {type: 'button', "class": 'cwb-pillbtn' + (get('ff', 'sans') === f ? ' on' : ''),
                         style: {fontFamily: FONTS[f]}, text: t('font_' + f), onclick: () => apply({ff: f})}))),
-                    h('div', {class: 'cwb-row'}, [['l', 'fa-align-left'], ['c', 'fa-align-center'], ['r', 'fa-align-right']].map(([k, ic]) => h('button', {
-                        type: 'button', class: 'cwb-pillbtn' + (get('fa', has('text') ? 'l' : 'c') === k ? ' on' : ''), 'aria-label': t('align_' + k), onclick: () => apply({fa: k})}, [icon(ic)]))
-                        .concat(has('text') ? [h('button', {type: 'button', class: 'cwb-pillbtn' + (get('bd', 0) ? ' on' : ''), onclick: () => apply({bd: get('bd', 0) ? 0 : 1})}, [h('b', {text: 'B'})])] : [])),
+                    h('div', {"class": 'cwb-row'}, [['l', 'fa-align-left'], ['c', 'fa-align-center'], ['r', 'fa-align-right']].map(([k, ic]) => h('button', {
+                        type: 'button', "class": 'cwb-pillbtn' + (get('fa', has('text') ? 'l' : 'c') === k ? ' on' : ''), 'aria-label': t('align_' + k), onclick: () => apply({fa: k})}, [icon(ic)]))
+                        .concat(has('text') ? [h('button', {type: 'button', "class": 'cwb-pillbtn' + (get('bd', 0) ? ' on' : ''), onclick: () => apply({bd: get('bd', 0) ? 0 : 1})}, [h('b', {text: 'B'})])] : [])),
                 ]), {side: 'above'});
             }}, [icon('fa-font')]));
         }
         if (has('timer') && sel.length === 1) {
             const row = sel[0];
             const run = row.d.en && !row.d.ps;
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: run ? t('pause') : t('start'), 'aria-label': run ? t('pause') : t('start'),
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: run ? t('pause') : t('start'), 'aria-label': run ? t('pause') : t('start'),
                 onclick: () => {
                     B.timerAction(row, run ? 'pause' : 'start');
                     setTimeout(() => this.buildContext(), 50);
                 }}, [icon(run ? 'fa-pause' : 'fa-play')]));
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('reset'), 'aria-label': t('reset'), onclick: () => B.timerAction(row, 'reset')}, [icon('fa-rotate-left')]));
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('add_minute'), 'aria-label': t('add_minute'), onclick: () => B.timerAction(row, 'add')}, [icon('fa-plus')]));
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('reset'), 'aria-label': t('reset'), onclick: () => B.timerAction(row, 'reset')}, [icon('fa-rotate-left')]));
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('add_minute'), 'aria-label': t('add_minute'), onclick: () => B.timerAction(row, 'add')}, [icon('fa-plus')]));
         }
-        if (has('link') && sel.length === 1) {
-            parts.push(h('a', {class: 'cwb-iconbtn', href: sel[0].d.ur, target: '_blank', rel: 'noopener noreferrer', title: t('open_link'), 'aria-label': t('open_link')}, [icon('fa-arrow-up-right-from-square')]));
+        if (has('link') && sel.length === 1 && webUrl(sel[0].d.ur)) {
+            parts.push(h('a', {"class": 'cwb-iconbtn', href: sel[0].d.ur, target: '_blank', rel: 'noopener noreferrer', title: t('open_link'), 'aria-label': t('open_link')}, [icon('fa-arrow-up-right-from-square')]));
         }
         if (sel.length === 1 && TEXTY.includes(sel[0].t) && editable) {
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('edit_text') + ' (Enter)', 'aria-label': t('edit_text'), onclick: () => this.edit(sel[0])}, [icon('fa-i-cursor')]));
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('edit_text') + ' (Enter)', 'aria-label': t('edit_text'), onclick: () => this.edit(sel[0])}, [icon('fa-i-cursor')]));
         }
         if (sel.length) {
             if (parts.length) {
@@ -1310,17 +1318,17 @@ export class UI {
             }
             if (B.manage) {
                 const locked = sel.every((r) => r.l);
-                parts.push(h('button', {type: 'button', class: 'cwb-iconbtn' + (locked ? ' on' : ''), title: locked ? t('unlock') : t('lock'), 'aria-label': locked ? t('unlock') : t('lock'),
+                parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn' + (locked ? ' on' : ''), title: locked ? t('unlock') : t('lock'), 'aria-label': locked ? t('unlock') : t('lock'),
                     onclick: () => B.lockSelection(!locked)}, [icon(locked ? 'fa-lock' : 'fa-lock-open')]));
             }
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('duplicate') + ' (Ctrl+D)', 'aria-label': t('duplicate'), disabled: !editable, onclick: () => {
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('duplicate') + ' (Ctrl+D)', 'aria-label': t('duplicate'), disabled: !editable, onclick: () => {
                 B.doc.begin();
                 const c = B.duplicateRows(sel, 28, 28);
                 B.doc.end();
                 B.tools.select(c.map((r) => r.id));
             }}, [icon('fa-clone')]));
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn', title: t('more'), 'aria-label': t('more'), onclick: (ev) => this.selectionMenu(ev.currentTarget, sel)}, [icon('fa-ellipsis')]));
-            parts.push(h('button', {type: 'button', class: 'cwb-iconbtn danger', title: t('delete') + ' (Del)', 'aria-label': t('delete'), disabled: !editable, onclick: () => B.deleteSelection()}, [icon('fa-trash')]));
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('more'), 'aria-label': t('more'), onclick: (ev) => this.selectionMenu(ev.currentTarget, sel)}, [icon('fa-ellipsis')]));
+            parts.push(h('button', {type: 'button', "class": 'cwb-iconbtn danger', title: t('delete') + ' (Del)', 'aria-label': t('delete'), disabled: !editable, onclick: () => B.deleteSelection()}, [icon('fa-trash')]));
         }
         ctx.append(...parts);
         ctx.hidden = !parts.length;
@@ -1335,7 +1343,7 @@ export class UI {
             this.menuItem('fa-layer-group', t('bring_front'), ']', () => B.order(true), {disabled: !can.length}),
             this.menuItem('fa-layer-group', t('send_back'), '[', () => B.order(false), {disabled: !can.length}),
             this.menuItem('fa-object-group', grouped ? t('ungroup') : t('group'), 'Ctrl+G', () => B.groupSelection(!grouped), {disabled: !can.length || (!grouped && sel.length < 2)}),
-            h('hr', {class: 'cwb-sep'}),
+            h('hr', {"class": 'cwb-sep'}),
             this.menuItem('fa-align-left', t('align_left'), '', () => B.align('left'), {disabled: sel.length < 2}),
             this.menuItem('fa-align-center', t('align_center'), '', () => B.align('center'), {disabled: sel.length < 2}),
             this.menuItem('fa-align-right', t('align_right'), '', () => B.align('right'), {disabled: sel.length < 2}),
@@ -1345,11 +1353,11 @@ export class UI {
             this.menuItem('fa-grip-lines', t('distribute_h'), '', () => B.distribute('h'), {disabled: sel.length < 3}),
             this.menuItem('fa-grip-lines-vertical', t('distribute_v'), '', () => B.distribute('v'), {disabled: sel.length < 3}),
             this.menuItem('fa-table-cells', t('tidy'), '', () => B.tidy(), {disabled: sel.length < 2}),
-            h('hr', {class: 'cwb-sep'}),
+            h('hr', {"class": 'cwb-sep'}),
             this.menuItem('fa-copy', t('copy'), 'Ctrl+C', () => B.copy()),
             this.menuItem('fa-image', t('export_selection'), '', () => this.panels.exportDialog(true), {disabled: !B.caps.export}),
             this.menuItem('fa-magnifying-glass-plus', t('zoom_selection'), '', () => B.zoomSelection()),
         ];
-        this.popover(anchor, h('div', {class: 'cwb-flycol cwb-menu-list'}, items), {side: 'above'});
+        this.popover(anchor, h('div', {"class": 'cwb-flycol cwb-menu-list'}, items), {side: 'above'});
     }
 }

@@ -22,6 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable max-len */
+
 import {uid} from 'mod_collabwhiteboard/geom';
 
 const Y = '#fff176';

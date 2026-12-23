@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\local;
 
-
 /**
  * Pure rules for the board. Nothing in here touches the database, so it is cheap to test.
  *
@@ -39,6 +38,10 @@ class rules {
     public const MAX_OPS = 300;
     /** @var int Most events accepted in one push. */
     public const MAX_EVENTS = 20;
+    /** @var int Highest version a client may send. */
+    public const MAX_VERSION = 2000000000;
+    /** @var int How far one change of a learner may raise the version of an item. */
+    public const MAX_VERSION_STEP = 100000;
 
     /** @var string[] Types that stay usable on a view only board. */
     public const VIEW_ONLY_TYPES = ['comment', 'reply', 'vote'];
@@ -106,8 +109,10 @@ class rules {
                 return (is_int($value) || is_float($value)) && is_finite((float) $value) ?
                     max(-1000000.0, min(1000000.0, round((float) $value, 2))) : null;
             case 'i':
-                return (is_int($value) || is_float($value) || is_bool($value)) ? (int) max(-4000000000, min(4000000000,
-                        $value)) : null;
+                return (is_int($value) || is_float($value) || is_bool($value)) ? (int) max(-4000000000, min(
+                    4000000000,
+                    $value
+                )) : null;
             case 'c':
                 return (is_string($value) && preg_match('/^(#[0-9a-fA-F]{3,8}|transparent|none)$/', $value)) ? $value : null;
             case 'a':
@@ -134,8 +139,10 @@ class rules {
             case 'f':
                 return (is_string($value) && preg_match('/^[A-Za-z0-9_.\-]{1,80}$/', $value)) ? $value : null;
             case 'u':
-                return (is_string($value) && strlen($value) <= 500 && preg_match('#^https?://[^\s<>"\']+$#i',
-                        $value)) ? $value : null;
+                return (is_string($value) && strlen($value) <= 500 && preg_match(
+                    '#^https?://[^\s<>"\']+$#i',
+                    $value
+                )) ? $value : null;
             default:
                 return (is_string($value) && preg_match('/^[a-z0-9_:\-]{1,40}$/', $value)) ? $value : null;
         }
@@ -194,6 +201,9 @@ class rules {
         if ($data === null) {
             return null;
         }
+        if ($type === 'vote' && !$deleted && $id !== 'v' . $userid . '_' . ($data['ta'] ?? '')) {
+            return null;
+        }
         $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false || strlen($json) > self::MAX_DATA) {
             return null;
@@ -206,7 +216,7 @@ class rules {
             't' => $type,
             'json' => $json,
             'z' => (int) max(0, min(9000000000000000, $op['z'] ?? 0)),
-            'v' => (int) max(0, min(2000000000, $op['v'] ?? 0)),
+            'v' => (int) max(0, min(self::MAX_VERSION, $op['v'] ?? 0)),
             'n' => (int) max(0, min(2000000000, $op['n'] ?? 0)),
             'x' => $deleted,
             'l' => !empty($op['l']) ? 1 : 0,
@@ -240,8 +250,15 @@ class rules {
      * @param string $type Element type of the operation.
      * @return bool
      */
-    public static function can_apply(bool $candraw, bool $canmanage, int $editmode, bool $boardlocked, ?object $existing,
-            int $userid, string $type): bool {
+    public static function can_apply(
+        bool $candraw,
+        bool $canmanage,
+        int $editmode,
+        bool $boardlocked,
+        ?object $existing,
+        int $userid,
+        string $type
+    ): bool {
         if ($canmanage) {
             return true;
         }
@@ -255,7 +272,7 @@ class rules {
             if (!empty($existing->locked)) {
                 return false;
             }
-            if ($editmode === self::MODE_OWN && (int) $existing->userid !== $userid && $type !== 'vote') {
+            if (($editmode !== self::MODE_EVERYONE || $type === 'vote') && (int) $existing->userid !== $userid) {
                 return false;
             }
         }
@@ -272,8 +289,13 @@ class rules {
      * @param bool $forwrite True when the user wants to change something.
      * @return bool
      */
-    public static function can_access_page(int $groupmode, int $pagegroup, bool $ismember, bool $canaccessall,
-            bool $forwrite): bool {
+    public static function can_access_page(
+        int $groupmode,
+        int $pagegroup,
+        bool $ismember,
+        bool $canaccessall,
+        bool $forwrite
+    ): bool {
         if ($pagegroup === 0 || $groupmode === 0 || $canaccessall) {
             return true;
         }
@@ -344,8 +366,10 @@ class rules {
         if (isset($presence['trail']) && is_array($presence['trail'])) {
             $trail = [];
             foreach (array_slice($presence['trail'], 0, 12) as $sample) {
-                if (is_array($sample) && count($sample) === 3 && is_numeric($sample[0]) && is_numeric($sample[1]) &&
-                        is_numeric($sample[2])) {
+                if (
+                    is_array($sample) && count($sample) === 3 && is_numeric($sample[0]) && is_numeric($sample[1]) &&
+                        is_numeric($sample[2])
+                ) {
                     $trail[] = [(int) $sample[0], round((float) $sample[1], 1), round((float) $sample[2], 1)];
                 }
             }
@@ -381,8 +405,10 @@ class rules {
         if ($event['t'] === 'laser' && isset($source['pts']) && is_array($source['pts'])) {
             $pts = [];
             foreach (array_slice($source['pts'], 0, 40) as $sample) {
-                if (is_array($sample) && count($sample) === 3 && is_numeric($sample[0]) && is_numeric($sample[1]) &&
-                        is_numeric($sample[2])) {
+                if (
+                    is_array($sample) && count($sample) === 3 && is_numeric($sample[0]) && is_numeric($sample[1]) &&
+                        is_numeric($sample[2])
+                ) {
                     $pts[] = [(int) $sample[0], round((float) $sample[1], 1), round((float) $sample[2], 1)];
                 }
             }

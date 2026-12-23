@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity, promise/param-names */
+
+/* eslint-disable max-len */
+
 import * as Api from 'mod_collabwhiteboard/api';
 
 export class Sync {

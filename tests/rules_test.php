@@ -84,6 +84,30 @@ final class rules_test extends \basic_testcase {
     }
 
     /**
+     * On a view-only board people keep control of their own comments, but not of anybody else's.
+     */
+    public function test_can_apply_comments_in_view_mode(): void {
+        $mine = (object) ['userid' => 3, 'locked' => 0];
+        $theirs = (object) ['userid' => 4, 'locked' => 0];
+        foreach (['comment', 'reply', 'vote'] as $type) {
+            $this->assertTrue(rules::can_apply(true, false, rules::MODE_VIEW, false, $mine, 3, $type));
+            $this->assertFalse(rules::can_apply(true, false, rules::MODE_VIEW, false, $theirs, 3, $type));
+            $this->assertTrue(rules::can_apply(true, true, rules::MODE_VIEW, false, $theirs, 3, $type));
+        }
+        $this->assertFalse(rules::can_apply(true, false, rules::MODE_EVERYONE, false, $theirs, 3, 'vote'));
+    }
+
+    /**
+     * The id of a vote names the voter and the item, so there is one vote per person and item.
+     */
+    public function test_vote_id_matches_target(): void {
+        $vote = ['id' => 'v3_abc', 't' => 'vote', 'd' => ['ta' => 'abc'], 'z' => 1, 'v' => 1, 'n' => 1];
+        $this->assertNotNull(rules::clean_op($vote, 3));
+        $this->assertNull(rules::clean_op(['id' => 'v3_other'] + $vote, 3));
+        $this->assertNull(rules::clean_op($vote, 4));
+    }
+
+    /**
      * Presence and events are cleaned.
      */
     public function test_events(): void {

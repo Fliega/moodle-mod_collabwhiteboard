@@ -22,6 +22,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity, max-depth, no-nested-ternary */
+
+/* eslint-disable max-len, no-bitwise */
+
 import {box, polygon, hash, rng, intersects, union, clamp} from 'mod_collabwhiteboard/geom';
 
 export const FONTS = {

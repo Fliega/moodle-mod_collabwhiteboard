@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\event;
 
-
 /**
  * Fired when someone opens the list of boards in a course.
  *

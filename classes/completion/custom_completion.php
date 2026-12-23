@@ -16,7 +16,6 @@
 
 namespace mod_collabwhiteboard\completion;
 
-
 use core_completion\activity_custom_completion;
 use mod_collabwhiteboard\local\board;
 

@@ -1,16 +1,18 @@
+/* The validator does not know min(), max() and clamp(). */
+/* stylelint-disable csstree/validator */
 /*
  * Collab Whiteboard (mod_collabwhiteboard) - author Fliega (https://github.com/Fliega) - GPL v3 or later.
  * Everything is prefixed cwb- and built on Bootstrap 5 utility and button classes that Moodle already loads.
  */
 
 .cwb {
-    --cwb-bg: #ffffff;
+    --cwb-bg: #fff;
     --cwb-fg: #1f2330;
     --cwb-muted: #6b7280;
     --cwb-line: rgba(20, 24, 40, 0.1);
     --cwb-hover: rgba(47, 111, 237, 0.09);
     --cwb-accent: #2f6fed;
-    --cwb-accent-fg: #ffffff;
+    --cwb-accent-fg: #fff;
     --cwb-danger: #e5484d;
     --cwb-shadow: 0 6px 24px rgba(15, 20, 40, 0.14), 0 1px 3px rgba(15, 20, 40, 0.1);
     --cwb-radius: 12px;
@@ -1331,8 +1333,10 @@
 @media (prefers-reduced-motion: reduce) {
     .cwb *,
     .cwb *::before {
+        /* stylelint-disable declaration-no-important, time-min-milliseconds */
         animation-duration: 0.001ms !important;
         transition-duration: 0.001ms !important;
+        /* stylelint-enable declaration-no-important, time-min-milliseconds */
     }
 }
 
