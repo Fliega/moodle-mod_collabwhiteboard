@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Moodle 5.0 or 5.1 (`$plugin->supported = [500, 502]`)
+- Moodle 5.0 to 5.3 (`$plugin->supported = [500, 503]`)
 - PHP as required by your Moodle
 - PostgreSQL, MariaDB or MySQL
 - No cron beyond the normal Moodle cron, no extra services
