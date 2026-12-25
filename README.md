@@ -71,7 +71,7 @@ access to Moodle.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.1 (beta) |
+| Release | 1.0.2 (beta) |
 | Dependencies | None. No third-party code is included. |
 
 ## Installation

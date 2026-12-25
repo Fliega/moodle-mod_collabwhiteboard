@@ -39,6 +39,7 @@ $string['background_plain'] = 'Plain';
 $string['badupload'] = 'The picture could not be read. Use a PNG, JPEG, GIF or WebP file.';
 $string['beforeclear'] = 'Before clearing the page';
 $string['beforerestore'] = 'Before restoring "{$a}"';
+$string['boardfull'] = 'This would exceed the limit of {$a} items on this board. Delete a page or some items first, or raise the limit in the settings of the activity.';
 $string['boardsettings'] = 'Board settings';
 $string['collabwhiteboard:addinstance'] = 'Add a new Collab Whiteboard';
 $string['collabwhiteboard:draw'] = 'Add and change items on a board';

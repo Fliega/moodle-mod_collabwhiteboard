@@ -71,17 +71,18 @@ class board {
      */
     public static function get_pages(stdClass $board, int $groupid, int $now): array {
         global $DB;
-        $pages = $DB->get_records(
-            'collabwhiteboard_page',
-            ['boardid' => $board->id, 'groupid' => $groupid],
-            'sortorder ASC, id ASC'
-        );
+        $key = ['boardid' => $board->id, 'groupid' => $groupid];
+        $pages = $DB->get_records('collabwhiteboard_page', $key, 'sortorder ASC, id ASC');
         if (!$pages) {
-            $id = $DB->insert_record('collabwhiteboard_page', (object) [
-                'boardid' => $board->id, 'groupid' => $groupid, 'title' => get_string('defaultpage', 'mod_collabwhiteboard', 1),
-                'sortorder' => 1, 'timecreated' => $now,
-            ]);
-            $pages = $DB->get_records('collabwhiteboard_page', ['id' => $id]);
+            // A whole class can open a new board in the same second, only the first visitor creates the page.
+            $pages = self::locked($board, function () use ($DB, $key, $now) {
+                if (!$DB->record_exists('collabwhiteboard_page', $key)) {
+                    $DB->insert_record('collabwhiteboard_page', (object) ($key + [
+                        'title' => get_string('defaultpage', 'mod_collabwhiteboard', 1), 'sortorder' => 1, 'timecreated' => $now,
+                    ]));
+                }
+                return $DB->get_records('collabwhiteboard_page', $key, 'sortorder ASC, id ASC');
+            });
         }
         return $pages;
     }
@@ -227,7 +228,6 @@ class board {
      */
     public static function duplicate_page(stdClass $board, stdClass $page, int $userid, int $now): stdClass {
         global $DB;
-        $copy = self::add_page($board, (int) $page->groupid, $page->title . ' 2', $now);
         $rows = $DB->get_records_select(
             'collabwhiteboard_el',
             'pageid = :p AND deleted = 0 AND type <> :vote',
@@ -235,6 +235,8 @@ class board {
             'z ASC, id ASC',
             'id, elid, type, data, z, userid, locked, priv'
         );
+        self::require_room($board, count($rows));
+        $copy = self::add_page($board, (int) $page->groupid, $page->title . ' 2', $now);
         $map = [];
         foreach ($rows as $row) {
             $map[$row->elid] = 'c' . bin2hex(random_bytes(8));
@@ -263,6 +265,20 @@ class board {
             self::apply_ops($board, $copy, $userid, ['draw' => true, 'manage' => true], $chunk, $now);
         }
         return $copy;
+    }
+
+    /**
+     * Refuses an operation that would leave a page incomplete because the board is full.
+     *
+     * @param stdClass $board Board record.
+     * @param int $more Number of items to add.
+     */
+    protected static function require_room(stdClass $board, int $more): void {
+        global $DB;
+        $live = $DB->count_records('collabwhiteboard_el', ['boardid' => $board->id, 'deleted' => 0]);
+        if ($live + $more > (int) $board->maxelements) {
+            throw new \moodle_exception('boardfull', 'mod_collabwhiteboard', '', (int) $board->maxelements);
+        }
     }
 
     /**
@@ -863,7 +879,6 @@ class board {
      */
     public static function restore_snapshot(stdClass $board, stdClass $page, stdClass $snapshot, int $userid, int $now): void {
         global $DB;
-        self::create_snapshot($board, $page, $userid, get_string('beforerestore', 'mod_collabwhiteboard'), true, $now);
         $payload = json_decode($snapshot->data, true);
         $items = is_array($payload['els'] ?? null) ? $payload['els'] : [];
         $current = $DB->get_records_select(
@@ -874,9 +889,21 @@ class board {
             'elid, ver, deleted, type'
         );
         $ops = [];
-        $keep = [];
+        $keep = array_fill_keys(array_column($items, 'id'), true);
+        $new = count(array_diff_key($keep, $current));
+        // Items go first, so they make room for the ones that come back.
+        foreach ($current as $row) {
+            if (!$row->deleted && !isset($keep[$row->elid])) {
+                $ops[] = ['id' => $row->elid, 't' => $row->type, 'json' => '{}', 'z' => 0, 'v' => (int) $row->ver + 1, 'n' => 0,
+                    'x' => 1, 'l' => 0, 'p' => 0];
+            }
+        }
+        if ($new > 0) {
+            self::require_room($board, $new - count($ops));
+        }
+        $name = get_string('beforerestore', 'mod_collabwhiteboard', $snapshot->name);
+        self::create_snapshot($board, $page, $userid, $name, true, $now);
         foreach ($items as $item) {
-            $keep[$item['id']] = true;
             $ver = isset($current[$item['id']]) ? (int) $current[$item['id']]->ver + 1 : 1;
             $ops[] = ['id' => $item['id'], 't' => $item['t'], 'json' => json_encode(
                 $item['d'],
@@ -885,12 +912,6 @@ class board {
                 'z' => (int) $item['z'], 'v' => $ver, 'n' => 0, 'x' => 0, 'l' => (int) ($item['l'] ?? 0),
                         'p' => (int) ($item['p'] ?? 0),
                 'u' => (int) ($item['u'] ?? $userid)];
-        }
-        foreach ($current as $row) {
-            if (!$row->deleted && !isset($keep[$row->elid])) {
-                $ops[] = ['id' => $row->elid, 't' => $row->type, 'json' => '{}', 'z' => 0, 'v' => (int) $row->ver + 1, 'n' => 0,
-                    'x' => 1, 'l' => 0, 'p' => 0];
-            }
         }
         $caps = ['draw' => true, 'manage' => true];
         foreach (array_chunk($ops, rules::MAX_OPS) as $chunk) {

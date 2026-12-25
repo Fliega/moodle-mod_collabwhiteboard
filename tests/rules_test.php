@@ -29,15 +29,15 @@ use mod_collabwhiteboard\local\rules;
  */
 final class rules_test extends \basic_testcase {
     /**
-     * Unknown keys are dropped and text is stripped of markup.
+     * Unknown keys are dropped and text is kept as it was typed.
      */
-    public function test_clean_op_strips(): void {
-        $op = rules::clean_op(['id' => 'a1', 't' => 'sticky', 'd' => ['x' => 1, 'y' => 2, 'tx' => '<b>Hi</b>', 'evil' => 1],
+    public function test_clean_op_keeps_plain_text(): void {
+        $op = rules::clean_op(['id' => 'a1', 't' => 'sticky', 'd' => ['x' => 1, 'y' => 2, 'tx' => ' a<b and c>d ', 'evil' => 1],
             'z' => 5, 'v' => 1, 'n' => 3], 7);
         $this->assertNotNull($op);
         $data = json_decode($op['json'], true);
         $this->assertArrayNotHasKey('evil', $data);
-        $this->assertSame('Hi', $data['tx']);
+        $this->assertSame('a<b and c>d', $data['tx']);
     }
 
     /**

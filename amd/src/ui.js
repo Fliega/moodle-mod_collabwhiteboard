@@ -203,6 +203,10 @@ export class UI {
         document.addEventListener('paste', (e) => this.onPaste(e));
         document.addEventListener('copy', (e) => this.onCopy(e, false));
         document.addEventListener('cut', (e) => this.onCopy(e, true));
+        if (window.ResizeObserver) {
+            const bars = new ResizeObserver(() => this.placeTabs());
+            [this.topleft, this.tabs, this.topright].forEach((bar) => bars.observe(bar));
+        }
         this.minimapToggle();
         this.toolChanged();
         this.refresh();
@@ -214,6 +218,29 @@ export class UI {
         this.reposition();
         this.drawMini();
         this.root.classList.toggle('cwb-narrow', this.root.clientWidth < 760);
+        this.placeTabs();
+    }
+
+    /**
+     * Keeps the page tabs in the space between the two bars of the first row, whose width depends on their content.
+     */
+    placeTabs() {
+        this.tabs.style.maxWidth = '';
+        this.tabs.style.translate = '';
+        if (this.root.classList.contains('cwb-narrow')) {
+            // The tabs share the first row with the board name only.
+            this.tabs.style.maxWidth = Math.max(this.root.clientWidth - this.topleft.offsetWidth - 38, 80) + 'px';
+            return;
+        }
+        const [first, last] = [this.topleft, this.topright].sort((a, b) => a.offsetLeft - b.offsetLeft);
+        const from = first.offsetLeft + first.offsetWidth + 10;
+        const to = last.offsetLeft - 10;
+        if (this.tabs.offsetWidth > to - from) {
+            this.tabs.style.maxWidth = Math.max(to - from, 80) + 'px';
+        }
+        const middle = this.root.clientWidth / 2;
+        const half = this.tabs.offsetWidth / 2;
+        this.tabs.style.translate = Math.max(from + half, Math.min(middle, to - half)) - middle + 'px';
     }
 
     // ------------------------------------------------------------------ small pieces
@@ -1147,17 +1174,16 @@ export class UI {
         }
         const box = B.R.selectionBox();
         const toolMode = !box && this.ctx.dataset.mode === 'tool';
-        if ((!box && !toolMode) || this.dragging()) {
-            this.ctx.hidden = !toolMode;
-            if (toolMode) {
-                this.ctx.style.left = '50%';
-                this.ctx.style.top = 'auto';
-                this.ctx.style.bottom = '78px';
-                this.ctx.style.transform = 'translateX(-50%)';
-            }
+        if (toolMode) {
+            this.ctx.hidden = false;
+            this.ctx.style.left = '50%';
+            this.ctx.style.top = 'auto';
+            this.ctx.style.bottom = this.root.classList.contains('cwb-narrow') ? '116px' : '78px';
+            this.ctx.style.transform = 'translateX(-50%)';
             return;
         }
-        if (toolMode) {
+        if (!box || this.dragging()) {
+            this.ctx.hidden = true;
             return;
         }
         this.ctx.hidden = false;

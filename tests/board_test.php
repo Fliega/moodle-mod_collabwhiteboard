@@ -197,6 +197,91 @@ final class board_test extends \advanced_testcase {
     }
 
     /**
+     * Puts items on the first page.
+     *
+     * @param int $count Number of items.
+     */
+    private function fill_page(int $count): void {
+        $ops = [];
+        for ($i = 0; $i < $count; $i++) {
+            $ops[] = $this->op("e$i", 'rect', 1, 1, $this->teacher->id);
+        }
+        board::apply_ops($this->board, $this->page, $this->teacher->id, ['draw' => true, 'manage' => true], $ops, time());
+    }
+
+    /**
+     * A copy that does not fit is refused as a whole and leaves no page behind.
+     */
+    public function test_duplicate_on_a_full_board(): void {
+        global $DB;
+        $this->fill_page(6);
+        $this->board->maxelements = 10;
+        $DB->update_record('collabwhiteboard', $this->board);
+        try {
+            board::duplicate_page($this->board, $this->page, $this->teacher->id, time());
+            $this->fail('The copy does not fit.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('boardfull', $e->errorcode);
+        }
+        $this->assertCount(1, board::get_pages($this->board, 0, time()));
+
+        $this->board->maxelements = 12;
+        $DB->update_record('collabwhiteboard', $this->board);
+        $copy = board::duplicate_page($this->board, $this->page, $this->teacher->id, time());
+        $this->assertEquals(6, $DB->count_records('collabwhiteboard_el', ['pageid' => $copy->id, 'deleted' => 0]));
+    }
+
+    /**
+     * A version that does not fit any more is refused, one that replaces the current items fits.
+     */
+    public function test_restore_on_a_full_board(): void {
+        global $DB;
+        $this->fill_page(6);
+        $id = board::create_snapshot($this->board, $this->page, $this->teacher->id, 'Lesson 1', false, time());
+        $snapshot = $DB->get_record('collabwhiteboard_snap', ['id' => $id], '*', MUST_EXIST);
+        $DB->delete_records('collabwhiteboard_el', ['pageid' => $this->page->id]);
+        $this->board->maxelements = 10;
+        $DB->update_record('collabwhiteboard', $this->board);
+        $ops = [];
+        for ($i = 0; $i < 10; $i++) {
+            $ops[] = $this->op("n$i", 'rect', 1, 1, $this->teacher->id);
+        }
+        $caps = ['draw' => true, 'manage' => true];
+        $other = board::add_page($this->board, 0, 'Other', time());
+        board::apply_ops($this->board, $other, $this->teacher->id, $caps, $ops, time());
+        try {
+            board::restore_snapshot($this->board, $this->page, $snapshot, $this->teacher->id, time());
+            $this->fail('The version does not fit.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('boardfull', $e->errorcode);
+        }
+
+        $DB->set_field('collabwhiteboard_el', 'pageid', $this->page->id, ['pageid' => $other->id]);
+        board::restore_snapshot($this->board, $this->page, $snapshot, $this->teacher->id, time());
+        $this->assertEquals(6, $DB->count_records('collabwhiteboard_el', ['pageid' => $this->page->id, 'deleted' => 0]));
+        $this->assertTrue($DB->record_exists('collabwhiteboard_snap', ['name' => 'Before restoring "Lesson 1"']));
+    }
+
+    /**
+     * Two people open a new board at the same time: the second one gets the page of the first.
+     */
+    public function test_first_page_is_created_once(): void {
+        global $CFG, $DB;
+        require_once(__DIR__ . '/fixtures/busy_lock_factory.php');
+        $CFG->lock_factory = busy_lock_factory::class;
+        $DB->delete_records('collabwhiteboard_page', ['boardid' => $this->board->id]);
+        busy_lock_factory::$other = function () use ($DB): void {
+            $DB->insert_record('collabwhiteboard_page', (object) [
+                'boardid' => $this->board->id, 'groupid' => 0, 'title' => 'First visitor', 'sortorder' => 1,
+                'timecreated' => time(),
+            ]);
+        };
+        $pages = board::get_pages($this->board, 0, time());
+        $this->assertSame(['First visitor'], array_values(array_column($pages, 'title')));
+        $this->assertEquals(1, $DB->count_records('collabwhiteboard_page', ['boardid' => $this->board->id]));
+    }
+
+    /**
      * Settings only accept known values.
      */
     public function test_settings(): void {

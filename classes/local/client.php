@@ -62,7 +62,7 @@ class client {
             'boardid' => (int) $access->board->id,
             'cmid' => (int) $access->cm->id,
             'groupid' => $groupid,
-            'name' => format_string($access->board->name),
+            'name' => format_string($access->board->name, true, ['escape' => false]),
             'pages' => $pages,
             'me' => [
                 'id' => $me,
