@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+- A new board gets one first page, also when a whole class opens it at the same moment.
+- Copying a page or restoring a version onto a full board is refused with a message. Before, the items that did not fit were
+  missing without a notice.
+- Text such as "a < b" is no longer cut, and names with characters such as `&` are shown correctly.
+- Versions saved before a restore carry the name of the restored version.
+- Layout: the page tabs stay between the board name and the tools at every width. With several pages, they lay under the tools
+  on many laptops, and the button for a new page was hidden.
+
 ## 1.0.1
 
 Security and privacy release. Updating is recommended for every site.

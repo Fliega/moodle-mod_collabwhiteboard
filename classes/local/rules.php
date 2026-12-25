@@ -132,8 +132,8 @@ class rules {
                 if (!is_string($value)) {
                     return null;
                 }
-                $text = trim(strip_tags($value));
-                $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text);
+                // Plain text, also "a < b": the client only ever writes it into text nodes.
+                $text = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value));
                 $max = (int) substr($rule, 1);
                 return function_exists('mb_substr') ? mb_substr($text, 0, $max) : substr($text, 0, $max);
             case 'f':
