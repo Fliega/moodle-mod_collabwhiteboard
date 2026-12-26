@@ -1031,6 +1031,20 @@ class board {
     }
 
     /**
+     * Marks the activity as complete for somebody who has added enough. It stays complete if the items are removed later.
+     *
+     * @param \cm_info|stdClass $cm Course module.
+     * @param int $userid User id.
+     */
+    public static function update_completion($cm, int $userid): void {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        if ((int) $cm->completion === COMPLETION_TRACKING_AUTOMATIC) {
+            (new \completion_info(get_course($cm->course)))->update_state($cm, COMPLETION_COMPLETE, $userid);
+        }
+    }
+
+    /**
      * Housekeeping: old deletion markers, stale presence and expired events.
      *
      * @param int $now Current time.
@@ -1174,7 +1188,8 @@ class board {
      * @return string
      */
     public static function short(string $text, int $max): string {
-        $text = trim(strip_tags($text));
+        // Plain text, also "p<0.05": the browser only ever writes it into text nodes.
+        $text = trim(preg_replace('/[\x00-\x1F]+/', ' ', $text));
         return function_exists('mb_substr') ? mb_substr($text, 0, $max) : substr($text, 0, $max);
     }
 }

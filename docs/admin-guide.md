@@ -46,7 +46,7 @@ Writes take a short lock per board (`core\lock`) so revisions are handed out in 
 ## Limits and housekeeping
 
 - 100 pictures per learner and board; teachers have no limit
-- 5000 items per board by default (set per board), 300 changes per request, 48 KB per item
+- 5000 items per board by default (set per board), 300 changes and 900 KB per request, 48 KB per item
 - Large boards are sent in pages of 1500 items
 - Deleted items stay as markers for 7 days, then are removed by the *cleanup* scheduled task. A browser that was away longer than that reloads the board
 - Presence and events are short-lived and cleared by the same task

@@ -131,7 +131,8 @@ export class Sync {
             this.ticks++;
             doc.ack(ops);
             for (const rej of res.rej || []) {
-                if (rej.id) {
+                // A later change of the same item gets an answer of its own.
+                if (rej.id && !doc.pending.has(rej.id)) {
                     doc.revert(rej.id);
                 }
             }
@@ -162,16 +163,19 @@ export class Sync {
     }
 
     /**
-     * Sends everything now and waits for it (used before switching pages).
+     * Sends everything now, in several requests if needed, and waits for it (used before switching pages).
      *
      * @returns {Promise}
      */
     async flush() {
-        clearTimeout(this.timer);
-        while (this.busy) {
-            await new Promise((r) => setTimeout(r, 40));
-        }
-        this.busy = false;
-        await this.tick();
+        const doc = this.host.doc();
+        const hasMore = () => doc && this.host.doc() === doc && doc.pending.size > 0 && this.failures === 0 && !this.stopped;
+        do {
+            clearTimeout(this.timer);
+            while (this.busy) {
+                await new Promise((r) => setTimeout(r, 40));
+            }
+            await this.tick();
+        } while (hasMore());
     }
 }

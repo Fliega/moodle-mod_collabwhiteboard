@@ -240,6 +240,24 @@ export class Panels {
         }}, [icon(ic), h('span', {"class": 'cwb-pname'}, [h('span', {"class": 'cwb-excerpt', text: text.slice(0, 120)}), u && !B.set.an ? h('small', {"class": 'text-muted', text: u.n}) : null])]);
     }
 
+    /**
+     * Changes the saved versions of the page. Says why if the server refuses it.
+     *
+     * @param {string} action save, restore or delete.
+     * @param {number} id Version, 0 for a new one.
+     * @param {string} name Name of a new version.
+     * @returns {Promise<boolean>} Whether it worked.
+     */
+    async changeVersion(action, id, name = '') {
+        try {
+            await Api.snapshots(this.B.cfg.boardid, this.B.doc.pageid, action, id, name);
+            return true;
+        } catch (e) {
+            this.ui.toast((e && e.message) || this.t('failed'), 'danger', 8000);
+            return false;
+        }
+    }
+
     async historyPanel() {
         const B = this.B;
         const t = this.t;
@@ -258,22 +276,25 @@ export class Panels {
         if (B.manage) {
             const input = h('input', {type: 'text', "class": 'form-control form-control-sm', placeholder: t('version_name'), maxlength: 80, 'aria-label': t('version_name')});
             kids.push(h('div', {"class": 'cwb-savever'}, [input, h('button', {type: 'button', "class": 'btn btn-sm btn-primary', text: t('save_version'), onclick: async() => {
-                await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'save', 0, input.value.trim());
-                this.ui.toast(t('version_saved'), 'success');
-                this.historyPanel();
+                if (await this.changeVersion('save', 0, input.value.trim())) {
+                    this.ui.toast(t('version_saved'), 'success');
+                    this.historyPanel();
+                }
             }})]));
         }
         kids.push(list.length ? h('ul', {"class": 'cwb-list'}, list.map((s) => h('li', {"class": 'cwb-version'}, [
             h('span', {"class": 'cwb-pname'}, [h('strong', {text: s.name || (s.auto ? t('autosaved') : t('version'))}),
                 h('small', {"class": 'text-muted', text: t('version_info', {ago: ago(s.time, B.sync.serverNow()), items: s.count})})]),
             B.manage ? h('button', {type: 'button', "class": 'btn btn-sm btn-outline-secondary', text: t('restore'), onclick: () => this.confirm(t('restore_q'), async() => {
-                await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'restore', s.id);
-                B.sync.schedule(0);
-                this.ui.toast(t('version_restored'), 'success');
+                if (await this.changeVersion('restore', s.id)) {
+                    B.sync.schedule(0);
+                    this.ui.toast(t('version_restored'), 'success');
+                }
             })}) : null,
             B.manage ? h('button', {type: 'button', "class": 'cwb-iconbtn danger', title: t('delete'), 'aria-label': t('delete'), onclick: async() => {
-                await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'delete', s.id);
-                this.historyPanel();
+                if (await this.changeVersion('delete', s.id)) {
+                    this.historyPanel();
+                }
             }}, [icon('fa-trash')]) : null,
         ]))) : h('p', {"class": 'cwb-empty', text: t('no_versions')}));
         this.body.replaceChildren(...kids);

@@ -35,5 +35,10 @@ function xmldb_collabwhiteboard_upgrade($oldversion) {
         \mod_collabwhiteboard\local\board::pseudonym_key();
         upgrade_mod_savepoint(true, 2026122300, 'collabwhiteboard');
     }
+    if ($oldversion < 2026122601) {
+        // Until now nobody who had added enough items was marked as complete.
+        \core\task\manager::queue_adhoc_task(new \mod_collabwhiteboard\task\repair_completion(), true);
+        upgrade_mod_savepoint(true, 2026122601, 'collabwhiteboard');
+    }
     return true;
 }

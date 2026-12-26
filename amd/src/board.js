@@ -117,7 +117,7 @@ export class Board {
         this.watchActivity();
         this.sync.start();
         window.addEventListener('beforeunload', (e) => {
-            if (this.doc && this.doc.pending.size > 0) {
+            if (this.hasUnsent()) {
                 e.preventDefault();
                 e.returnValue = '';
             }
@@ -243,12 +243,26 @@ export class Board {
         }
     }
 
+    /**
+     * Whether a page has changes that the server does not have yet.
+     *
+     * @returns {boolean}
+     */
+    hasUnsent() {
+        return this.pages.some((page) => this.docs.has(page.id) && this.docs.get(page.id).pending.size > 0);
+    }
+
     async switchPage(id) {
         if (!this.doc || id === this.doc.pageid) {
             return;
         }
         Object.assign(this.doc.view, this.R.view);
         await this.sync.flush();
+        if (this.sync.failures > 0 && this.doc.pending.size > 0) {
+            // Only the changes of the open page are sent, so stay here until the server has them.
+            this.ui.toast(this.t('status_offline'), 'warning');
+            return;
+        }
         this.openPage(id);
     }
 

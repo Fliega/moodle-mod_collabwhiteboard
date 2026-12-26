@@ -18,6 +18,7 @@ namespace mod_collabwhiteboard;
 
 use mod_collabwhiteboard\external\manage_page;
 use mod_collabwhiteboard\external\snapshots;
+use mod_collabwhiteboard\external\sync;
 use mod_collabwhiteboard\external\upload_media;
 use mod_collabwhiteboard\local\board;
 use mod_collabwhiteboard\local\client;
@@ -34,7 +35,9 @@ use mod_collabwhiteboard\local\rules;
  * @covers     \mod_collabwhiteboard\local\client
  * @covers     \mod_collabwhiteboard\external\manage_page
  * @covers     \mod_collabwhiteboard\external\snapshots
+ * @covers     \mod_collabwhiteboard\external\sync
  * @covers     \mod_collabwhiteboard\external\upload_media
+ * @covers     \mod_collabwhiteboard\task\repair_completion
  * @covers     ::collabwhiteboard_reset_userdata
  */
 final class access_test extends \advanced_testcase {
@@ -350,6 +353,54 @@ final class access_test extends \advanced_testcase {
         $this->setUser($this->student);
         $this->expectException(\required_capability_exception::class);
         snapshots::execute((int) $this->board->id, (int) $this->page->id, 'save', 0, 'Theirs');
+    }
+
+    /**
+     * Somebody who has added enough items is marked as complete, at once and for work done before the update.
+     */
+    public function test_enough_items_complete_the_activity(): void {
+        global $DB;
+        $DB->set_field('course', 'enablecompletion', 1, ['id' => $this->course->id]);
+        $this->make_board([
+            'completion' => COMPLETION_TRACKING_AUTOMATIC,
+            'completionelementsenabled' => 1,
+            'completionelements' => 2,
+        ]);
+        $cm = get_coursemodule_from_instance('collabwhiteboard', $this->board->id);
+        $state = fn(\stdClass $user): int => (int) $DB->get_field(
+            'course_modules_completion',
+            'completionstate',
+            ['coursemoduleid' => $cm->id, 'userid' => $user->id]
+        );
+        $send = function (string $id): void {
+            sync::execute((int) $this->board->id, (int) $this->page->id, 0, json_encode([$this->op($id)]));
+        };
+        $this->setUser($this->student);
+        $send('one');
+        $this->assertSame(COMPLETION_INCOMPLETE, $state($this->student));
+        $send('two');
+        $this->assertSame(COMPLETION_COMPLETE, $state($this->student));
+
+        // Stored without the service, as before version 1.0.3.
+        $this->sync($this->other, [$this->op('three'), $this->op('four')]);
+        $this->assertSame(COMPLETION_INCOMPLETE, $state($this->other));
+        (new \mod_collabwhiteboard\task\repair_completion())->execute();
+        $this->assertSame(COMPLETION_COMPLETE, $state($this->other));
+        $this->assertSame(COMPLETION_INCOMPLETE, $state($this->teacher));
+    }
+
+    /**
+     * Names are plain text, also with a "less than" sign.
+     */
+    public function test_names_keep_their_characters(): void {
+        $this->setUser($this->teacher);
+        $boardid = (int) $this->board->id;
+        $added = manage_page::execute($boardid, 0, 'add', 0, 'n<30 & p<0.05');
+        manage_page::execute($boardid, 0, 'rename', (int) $this->page->id, "<b>One</b>\ntwo");
+        $pages = json_decode(manage_page::execute($boardid, 0, 'right', (int) $added['newid'])['pages'], true);
+        $this->assertSame(['<b>One</b> two', 'n<30 & p<0.05'], array_column($pages, 'title'));
+        $versions = snapshots::execute($boardid, (int) $this->page->id, 'save', 0, 'Before n<30');
+        $this->assertSame('Before n<30', json_decode($versions['list'], true)[0]['name']);
     }
 
     /**

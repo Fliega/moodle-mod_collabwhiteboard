@@ -428,12 +428,19 @@ export class Doc {
      * Up to a number of changes to send.
      *
      * @param {number} limit Maximum count.
+     * @param {number} room Most characters of all changes together. The server refuses larger requests.
      * @returns {Object[]}
      */
-    takePending(limit = 300) {
+    takePending(limit = 300, room = 250000) {
         const ops = [];
+        let size = 0;
         for (const r of this.pending.values()) {
-            ops.push({id: r.id, t: r.t, d: r.x ? {} : r.d, z: r.z, v: r.v, n: r.n, x: r.x, l: r.l, p: r.p});
+            const op = {id: r.id, t: r.t, d: r.x ? {} : r.d, z: r.z, v: r.v, n: r.n, x: r.x, l: r.l, p: r.p};
+            size += JSON.stringify(op).length;
+            if (ops.length > 0 && size > room) {
+                break;
+            }
+            ops.push(op);
             if (ops.length >= limit) {
                 break;
             }

@@ -102,6 +102,9 @@ class sync extends external_api {
             $params['evsince'],
             time()
         );
+        if ($hasops && $access->board->completionelements > 0) {
+            board::update_completion($access->cm, (int) $USER->id);
+        }
         return ['json' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR)];
     }
 

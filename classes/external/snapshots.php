@@ -43,7 +43,7 @@ class snapshots extends external_api {
             'pageid' => new external_value(PARAM_INT, 'Page id'),
             'action' => new external_value(PARAM_ALPHA, 'list, save, restore, delete'),
             'snapshotid' => new external_value(PARAM_INT, 'Snapshot id', VALUE_DEFAULT, 0),
-            'name' => new external_value(PARAM_TEXT, 'Name for a new version', VALUE_DEFAULT, ''),
+            'name' => new external_value(PARAM_RAW, 'Name for a new version', VALUE_DEFAULT, ''),
         ]);
     }
 

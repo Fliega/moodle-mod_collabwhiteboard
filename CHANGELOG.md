@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.3
+
+2026-12-26
+
+- The completion rule "items added" works. Until now nobody was ever marked as done, although the condition itself was shown as
+  met. Learners who had already added enough are marked by a task that runs once after the update. Whoever is marked stays
+  marked when items are removed later.
+- Changes no longer get lost when somebody opens another page while the network is down or while more than 300 changes wait. The
+  board sends everything first, or stays on the page and says why.
+- Many long strokes at once, for example after an import or some time offline, are sent in several parts. Before, the server
+  refused them again and again, and the board stayed offline.
+- A stroke with more than 4000 points is continued as a second one. Before, it was stored without its points and was gone after
+  loading the page again.
+- A request that gets no answer is given up after 30 seconds and repeated. Before, the board stopped sending without a sign.
+- Names of pages and versions may contain "p<0.05" or "n<30". Before, such a name was refused.
+- When saving, restoring or deleting a version is refused, the reason is shown.
+- The board no longer covers the links *Previous* and *Next* of Moodle 5.3 at the foot of the page.
+
 ## 1.0.2
 
 - A new board gets one first page, also when a whole class opens it at the same moment.
