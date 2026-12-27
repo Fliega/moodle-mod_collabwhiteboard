@@ -331,20 +331,27 @@
     align-items: center;
     gap: 2px;
     padding: 4px 6px;
+    max-width: calc(100% - 308px);
 }
 
 .cwb-narrow .cwb-topright {
     left: 14px;
     right: auto;
     top: 68px;
+    max-width: calc(100% - 28px);
 }
 
 .cwb-avatars {
     display: flex;
     align-items: center;
     flex-direction: row-reverse;
-    padding: 0 6px 0 2px;
+    margin-left: -8px;
+    padding: 0 6px 0 10px;
     cursor: pointer;
+    /* Without room, the faces at the end go first and the number of the others stays. */
+    min-width: 37px;
+    justify-content: flex-end;
+    overflow-x: clip;
 }
 
 .cwb-avatar {
@@ -468,8 +475,7 @@
     gap: 8px;
 }
 
-.cwb-drawer-open .cwb-bottomright,
-.cwb-drawer-open .cwb-topright {
+.cwb-drawer-open .cwb-bottomright {
     right: calc(var(--cwb-drawer, 340px) + 24px);
 }
 
@@ -526,8 +532,14 @@
     pointer-events: auto;
 }
 
-.cwb-narrow .cwb-bottomcenter {
+.cwb-narrow .cwb-bottomcenter,
+.cwb-drawer-open .cwb-bottomcenter {
     bottom: 64px;
+}
+
+/* In the middle of what the panel leaves free. */
+.cwb-drawer-open:not(.cwb-narrow) .cwb-bottomcenter {
+    left: calc((100% - var(--cwb-drawer, 340px) - 24px) / 2);
 }
 
 .cwb-reactions {
@@ -928,8 +940,17 @@
     left: 8px;
     right: 8px;
     top: auto;
+    bottom: 64px;
     width: auto;
-    height: 55%;
+    height: calc(55% - 50px);
+}
+
+.cwb-drawer-open.cwb-narrow .cwb-left {
+    max-height: calc(45% - 144px);
+}
+
+.cwb-drawer-open.cwb-narrow .cwb-tool {
+    flex: none;
 }
 
 .cwb-drawer-open.cwb-narrow .cwb-bottomright,
@@ -1126,7 +1147,8 @@
     overflow-y: auto;
 }
 
-/* Dialogs and panels follow the board. These texts and buttons follow the page, which can be dark around a light board or the reverse. */
+/* Dialogs and panels follow the board. These texts and buttons follow the page, which can be dark around a light board
+   or the reverse. */
 .cwb .text-muted {
     --bs-secondary-color: rgba(29, 33, 37, 0.75);
 }

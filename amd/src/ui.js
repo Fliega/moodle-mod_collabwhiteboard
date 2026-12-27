@@ -225,6 +225,7 @@ export class UI {
      * Keeps the page tabs in the space between the two bars of the first row, whose width depends on their content.
      */
     placeTabs() {
+        this.topleft.style.maxWidth = '';
         this.tabs.style.maxWidth = '';
         this.tabs.style.translate = '';
         if (this.root.classList.contains('cwb-narrow')) {
@@ -233,6 +234,12 @@ export class UI {
             return;
         }
         const [first, last] = [this.topleft, this.topright].sort((a, b) => a.offsetLeft - b.offsetLeft);
+        const wanted = this.root.classList.contains('cwb-drawer-open') ? 120 : 80;
+        const missing = Math.min(this.tabs.offsetWidth, wanted) - (last.offsetLeft - first.offsetLeft - first.offsetWidth - 20);
+        if (missing > 0) {
+            // A long board name gives way to the tabs.
+            this.topleft.style.maxWidth = Math.max(this.topleft.offsetWidth - missing, 130) + 'px';
+        }
         const from = first.offsetLeft + first.offsetWidth + 10;
         const to = last.offsetLeft - 10;
         if (this.tabs.offsetWidth > to - from) {
@@ -1176,9 +1183,9 @@ export class UI {
         const toolMode = !box && this.ctx.dataset.mode === 'tool';
         if (toolMode) {
             this.ctx.hidden = false;
-            this.ctx.style.left = '50%';
+            this.ctx.style.left = this.root.classList.contains('cwb-drawer-open') ? this.bottomcenter.offsetLeft + 'px' : '50%';
             this.ctx.style.top = 'auto';
-            this.ctx.style.bottom = this.root.classList.contains('cwb-narrow') ? '116px' : '78px';
+            this.ctx.style.bottom = this.root.matches('.cwb-narrow, .cwb-drawer-open') ? '116px' : '78px';
             this.ctx.style.transform = 'translateX(-50%)';
             return;
         }

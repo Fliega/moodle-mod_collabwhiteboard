@@ -27,6 +27,7 @@
 /* eslint-disable max-len, no-bitwise */
 
 import {box, polygon, hash, rng, intersects, union, clamp} from 'mod_collabwhiteboard/geom';
+import {ink} from 'mod_collabwhiteboard/util';
 
 export const FONTS = {
     sans: '"Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
@@ -455,7 +456,7 @@ export const drawElement = (ctx, row, env) => {
                 const label = env.users[row.u] ? env.users[row.u].n : '';
                 if (label) {
                     ctx.font = `600 11px ${FONTS.sans}`;
-                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillStyle = 'rgba(0,0,0,0.65)';
                     ctx.textAlign = 'left';
                     ctx.textBaseline = 'alphabetic';
                     ctx.fillText(label.length > 26 ? label.slice(0, 25) + '…' : label, b.x + 12, b.y + b.h - 10);
@@ -518,12 +519,13 @@ export const drawElement = (ctx, row, env) => {
             ctx.moveTo(cx - 7, cy + 10);
             ctx.lineTo(cx - 10, cy + 20);
             ctx.lineTo(cx + 2, cy + 12);
-            ctx.fillStyle = resolved ? '#868e96' : (env.users[row.u] ? env.users[row.u].c : '#e5484d');
+            const colour = resolved ? '#868e96' : (env.users[row.u] ? env.users[row.u].c : '#e5484d');
+            ctx.fillStyle = colour;
             ctx.fill();
             ctx.lineWidth = 2;
             ctx.strokeStyle = '#fff';
             ctx.stroke();
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = resolved ? '#fff' : ink(colour);
             ctx.font = `700 12px ${FONTS.sans}`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -1034,7 +1036,7 @@ export class Renderer {
             ctx.fillStyle = colour;
             roundRect(ctx, 12, 18, w, 20, 10);
             ctx.fill();
-            ctx.fillStyle = '#fff';
+            ctx.fillStyle = ink(colour);
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             ctx.fillText(label, 19, 28.5);

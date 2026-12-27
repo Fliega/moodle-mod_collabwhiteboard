@@ -78,6 +78,7 @@ export class Panels {
         this.current = id;
         this.drawer.hidden = false;
         this.ui.root.classList.add('cwb-drawer-open');
+        this.ui.reposition();
         for (const [k, b] of Object.entries(this.ui.drawerBtns)) {
             b.classList.toggle('on', k === id);
         }
@@ -88,6 +89,7 @@ export class Panels {
         this.current = null;
         this.drawer.hidden = true;
         this.ui.root.classList.remove('cwb-drawer-open');
+        this.ui.reposition();
         Object.values(this.ui.drawerBtns).forEach((b) => b.classList.remove('on'));
         this.ui.root.focus({preventScroll: true});
         this.B.R.resize();

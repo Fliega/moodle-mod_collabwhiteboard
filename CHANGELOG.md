@@ -24,6 +24,11 @@
 - Dark mode of the site and the dark board background: texts and buttons in all dialogs, menus and panels are readable, for example
   *Reveal private notes*, explanations and selected tools. In light mode the name of the open page, *Delete*, the number of
   comments and the initials of people have more contrast.
+- With the course index and a side panel open, the page tabs can be clicked again. Before, the tools at the top right lay over them,
+  at 1366 pixels for example. The tools now stay in their corner above the panel, a long board name becomes shorter, and with many
+  people online the row shows fewer faces. The reactions no longer cover the zoom
+  buttons, and on phones an open panel leaves the zoom buttons free.
+- The names beside the pointers of others, the names on notes and the numbers on comments have more contrast.
 
 ## 1.0.2
 

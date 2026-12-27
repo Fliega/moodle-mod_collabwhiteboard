@@ -86,6 +86,8 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
   the button)
 - [ ] TP-29 Open the board menu, *Board settings*, the templates, the timer and all panels in four combinations: site light or dark,
   board background *Dots* or *Dark*. Every text and button is easy to read (contrast of at least 4.5 to 1), also under the mouse.
+- [ ] TP-37 Two people with a light colour, for example yellow, move the mouse on the same board. Their names beside the pointers, the
+  names on the notes and the numbers on the comments are easy to read on all five backgrounds.
 
 ## Pages and versions
 
@@ -95,6 +97,9 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-33 A learner can delete a page only when everything on it is their own. (Unit test)
 - [ ] TP-34 Lower the limit of items below the size of a saved version and restore it. A message names the limit. (Browser test)
 - [ ] TP-35 Run the task *Whiteboard automatic versions*. Boards that changed have one more version.
+- [ ] TP-36 Open the course index and the panel *People* at 1366 pixels, on a board with a long name and eight pages. Every tab and
+  every tool in the top row can be clicked, also with 40 people online. Repeat at 1024 and 1920 pixels and with the block drawer
+  open. (Browser test for two pages at 1366 pixels)
 
 ## Teaching
 

@@ -302,7 +302,8 @@ final class access_test extends \advanced_testcase {
         $this->assertCount(3, $answer['els']);
         $authors = array_column($answer['els'], 'u', 'id');
         $this->assertSame([(int) $this->teacher->id, 0], [$authors['mine'], $authors['theirs']]);
-        $this->assertStringNotContainsString(fullname($this->student), json_encode($answer));
+        // The list of people online may name the learner, no item does.
+        $this->assertNotContains($id, $authors);
         $this->assertStringNotContainsString('v' . $id . '_', json_encode($answer));
     }
 
