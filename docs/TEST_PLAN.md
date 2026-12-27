@@ -83,7 +83,8 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-27 Lay the board so that its lower edge is behind the bar with *Previous* and *Next*. Both links can be clicked.
 - [ ] TP-28 At 390 pixels, scroll until the tools are at the left edge of the window. The button for the course index lies above them
   and opens the index. Menus, dialogs, the focus view and the full screen of the board still lie above the page. (Browser test for
-  the button)
+  the button) Press it: the course index opens and
+  stays open, in Chrome and in Firefox. *Behat*
 - [ ] TP-29 Open the board menu, *Board settings*, the templates, the timer and all panels in four combinations: site light or dark,
   board background *Dots* or *Dark*. Every text and button is easy to read (contrast of at least 4.5 to 1), also under the mouse.
 - [ ] TP-37 Two people with a light colour, for example yellow, move the mouse on the same board. Their names beside the pointers, the

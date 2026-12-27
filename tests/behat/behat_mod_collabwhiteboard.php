@@ -80,13 +80,15 @@ class behat_mod_collabwhiteboard extends behat_base {
      * @When /^I draw a very long stroke on the whiteboard$/
      */
     public function i_draw_a_long_stroke(): void {
-        $this->execute_script("(function() {
+        $this->run_in_page("(function() {
             var board = window.cwbBoard;
             var box = board.canvas.getBoundingClientRect();
             var send = function(type, x, y) {
                 board.canvas.dispatchEvent(new PointerEvent(type, {bubbles: true, clientX: box.left + x, clientY: box.top + y,
                     pointerId: 1, button: 0, buttons: 1, pointerType: 'mouse', isPrimary: true}));
             };
+            // Only pointers that exist can be captured, and the number of the mouse differs between browsers.
+            board.canvas.setPointerCapture = function() {};
             board.setTool('pen');
             send('pointerdown', 300, 200);
             for (var i = 0; i < 6000; i++) {
@@ -117,7 +119,7 @@ class behat_mod_collabwhiteboard extends behat_base {
      * @param string $state
      */
     public function the_server_treats(string $state): void {
-        $this->execute_script("(function() {
+        $this->run_in_page("(function() {
             window.cwbServer = '{$state}';
             if (window.cwbPatched) {
                 return;
@@ -175,6 +177,19 @@ class behat_mod_collabwhiteboard extends behat_base {
         $id = $DB->get_field('collabwhiteboard', 'id', ['name' => $name], MUST_EXIST);
         $DB->delete_records('collabwhiteboard_el', ['boardid' => $id]);
         $DB->set_field('collabwhiteboard', 'maxelements', $count, ['id' => $id]);
+    }
+
+    /**
+     * Runs code as a script of the page. Firefox keeps code of the test driver apart from the page, also what it replaces there.
+     *
+     * @param string $code JavaScript
+     */
+    private function run_in_page(string $code): void {
+        $this->execute_script('
+            const script = document.createElement("script");
+            script.textContent = ' . json_encode($code) . ';
+            document.head.append(script);
+            script.remove();');
     }
 
     /**

@@ -51,7 +51,6 @@ Board items, comments, votes, pictures and saved versions are stored in the data
 
 ### Limits you should know
 
-- This is a beta release. Try it on a test site first.
 - Changes are fetched at an interval, by default every 1.5 seconds. They do not appear instantly.
 - Thirty people on one board cause about 20 requests per second at that setting. A longer interval lowers the load.
 - If two people change the same item at the same moment, one change is kept.
