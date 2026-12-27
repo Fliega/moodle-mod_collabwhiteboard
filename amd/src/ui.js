@@ -26,7 +26,7 @@
 
 /* eslint-disable max-len */
 
-import {h, icon, initials, debounce, webUrl} from 'mod_collabwhiteboard/util';
+import {h, icon, initials, ink, debounce, webUrl} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import {fitFont, measureText, FONTS} from 'mod_collabwhiteboard/draw';
 import {Panels} from 'mod_collabwhiteboard/panels';
@@ -573,8 +573,8 @@ export class UI {
         const list = [...B.people.values()].filter((p) => !p.idle || p.hand).slice(0, 5);
         const all = B.people.size;
         const faces = list.map((p) => h('span', {"class": 'cwb-avatar' + (p.hand ? ' hand' : '') + (B.following === p.id ? ' follow' : ''),
-            style: {background: p.color}, title: p.name + (p.present ? ' - ' + t('presenting') : ''), text: p.hand ? '✋' : initials(p.name)}));
-        faces.push(h('span', {"class": 'cwb-avatar me', style: {background: B.me.color}, title: B.me.name + ' (' + t('you') + ')', text: initials(B.me.name)}));
+            style: {background: p.color, color: ink(p.color)}, title: p.name + (p.present ? ' - ' + t('presenting') : ''), text: p.hand ? '✋' : initials(p.name)}));
+        faces.push(h('span', {"class": 'cwb-avatar me', style: {background: B.me.color, color: ink(B.me.color)}, title: B.me.name + ' (' + t('you') + ')', text: initials(B.me.name)}));
         if (all > 5) {
             faces.push(h('span', {"class": 'cwb-avatar more', text: '+' + (all - 5)}));
         }

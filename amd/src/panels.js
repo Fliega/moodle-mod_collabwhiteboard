@@ -25,7 +25,7 @@
 
 /* eslint-disable max-len */
 
-import {h, icon, initials, ago, debounce} from 'mod_collabwhiteboard/util';
+import {h, icon, initials, ink, ago, debounce} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import * as Api from 'mod_collabwhiteboard/api';
 import {TEMPLATES, instantiate} from 'mod_collabwhiteboard/templates';
@@ -128,7 +128,7 @@ export class Panels {
             }
         }
         const person = (id, name, color, extra, you) => h('li', {"class": 'cwb-person'}, [
-            h('span', {"class": 'cwb-avatar', style: {background: color}, text: initials(name)}),
+            h('span', {"class": 'cwb-avatar', style: {background: color, color: ink(color)}, text: initials(name)}),
             h('span', {"class": 'cwb-pname'}, [h('strong', {text: name + (you ? ' (' + t('you') + ')' : '')}), h('small', {"class": 'text-muted', text: extra.text || ''})]),
             extra.action || null,
         ]);
@@ -186,7 +186,7 @@ export class Panels {
                 B.centerOn(r);
                 this.ui.openComment(r.id, false);
             }}, [
-                h('span', {"class": 'cwb-avatar', style: {background: u.c}, text: initials(u.n)}),
+                h('span', {"class": 'cwb-avatar', style: {background: u.c, color: ink(u.c)}, text: initials(u.n)}),
                 h('span', {"class": 'cwb-pname'}, [h('strong', {text: u.n}), h('span', {"class": 'cwb-excerpt', text: (r.d.tx || t('comment_empty')).slice(0, 140)}),
                     replies ? h('small', {"class": 'text-muted', text: t('replies_n', replies)}) : null]),
             ])]);

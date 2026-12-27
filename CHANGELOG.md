@@ -21,7 +21,9 @@
 - Anonymous mode stays on as soon as others have added something. Before, a teacher could switch it off, and the whole class saw
   the real names on the old notes. The board settings and the activity settings say why. Deleting all contributions of others or
   a course reset frees the switch. Their items in older versions then come back without an author.
-- The explanations in the board settings are readable in dark mode.
+- Dark mode of the site and the dark board background: texts and buttons in all dialogs, menus and panels are readable, for example
+  *Reveal private notes*, explanations and selected tools. In light mode the name of the open page, *Delete*, the number of
+  comments and the initials of people have more contrast.
 
 ## 1.0.2
 

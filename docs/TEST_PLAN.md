@@ -84,6 +84,8 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-28 At 390 pixels, scroll until the tools are at the left edge of the window. The button for the course index lies above them
   and opens the index. Menus, dialogs, the focus view and the full screen of the board still lie above the page. (Browser test for
   the button)
+- [ ] TP-29 Open the board menu, *Board settings*, the templates, the timer and all panels in four combinations: site light or dark,
+  board background *Dots* or *Dark*. Every text and button is easy to read (contrast of at least 4.5 to 1), also under the mouse.
 
 ## Pages and versions
 

@@ -13,7 +13,8 @@
     --cwb-hover: rgba(47, 111, 237, 0.09);
     --cwb-accent: #2f6fed;
     --cwb-accent-fg: #fff;
-    --cwb-danger: #e5484d;
+    --cwb-accent-text: #2563d9;
+    --cwb-danger: #c62a2f;
     --cwb-shadow: 0 6px 24px rgba(15, 20, 40, 0.14), 0 1px 3px rgba(15, 20, 40, 0.1);
     --cwb-radius: 12px;
     position: relative;
@@ -38,6 +39,9 @@
     --cwb-line: rgba(255, 255, 255, 0.12);
     --cwb-hover: rgba(120, 160, 255, 0.16);
     --cwb-accent: #6b97ff;
+    --cwb-accent-fg: #16181d;
+    --cwb-accent-text: #8fb0ff;
+    --cwb-danger: #ff8589;
     --cwb-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
     background: #16181d;
 }
@@ -302,12 +306,11 @@
 
 .cwb-tab.on {
     background: var(--cwb-hover);
-    color: var(--cwb-accent);
+    color: var(--cwb-accent-text);
 }
 
 .cwb-tabn {
     font-size: 11px;
-    opacity: 0.7;
 }
 
 .cwb-tabt {
@@ -361,6 +364,7 @@
 
 .cwb-avatar.more {
     background: var(--cwb-muted);
+    color: var(--cwb-bg);
 }
 
 .cwb-avatar.hand {
@@ -422,7 +426,7 @@
 .cwb-pill.on {
     background: var(--cwb-accent);
     border-color: var(--cwb-accent);
-    color: #fff;
+    color: var(--cwb-accent-fg);
 }
 
 .cwb-narrow .cwb-pill span {
@@ -438,7 +442,7 @@
     padding: 0 4px;
     border-radius: 8px;
     background: var(--cwb-danger);
-    color: #fff;
+    color: var(--cwb-bg);
     font-size: 10px;
     font-weight: 700;
     line-height: 16px;
@@ -618,7 +622,7 @@
     bottom: 1px;
     font-size: 8px;
     font-weight: 800;
-    opacity: 0.55;
+    opacity: 0.7;
 }
 
 /* Popovers, flyouts and menus */
@@ -755,6 +759,10 @@
     font-family: inherit;
 }
 
+.cwb-menuitem:hover kbd {
+    color: var(--cwb-fg);
+}
+
 .cwb-sep {
     margin: 4px 0;
     border: 0;
@@ -822,7 +830,7 @@
 .cwb-pillbtn.on {
     background: var(--cwb-accent);
     border-color: var(--cwb-accent);
-    color: #fff;
+    color: var(--cwb-accent-fg);
 }
 
 .cwb-check,
@@ -1118,6 +1126,33 @@
     overflow-y: auto;
 }
 
+/* Dialogs and panels follow the board. These texts and buttons follow the page, which can be dark around a light board or the reverse. */
+.cwb .text-muted {
+    --bs-secondary-color: rgba(29, 33, 37, 0.75);
+}
+
+.cwb.cwb-dark .text-muted {
+    --bs-secondary-color: rgba(236, 238, 244, 0.75);
+}
+
+[data-bs-theme="dark"] .cwb:not(.cwb-dark) .btn-outline-secondary,
+.cwb.cwb-dark .btn.btn-outline-secondary {
+    --bs-btn-color: var(--cwb-muted);
+    --bs-btn-border-color: var(--cwb-muted);
+}
+
+[data-bs-theme="dark"] .cwb:not(.cwb-dark) .btn-outline-danger,
+.cwb.cwb-dark .btn.btn-outline-danger {
+    --bs-btn-color: var(--cwb-danger);
+    --bs-btn-border-color: var(--cwb-danger);
+}
+
+[data-bs-theme="dark"] .cwb:not(.cwb-dark) .btn-outline-primary,
+.cwb.cwb-dark .btn.btn-outline-primary {
+    --bs-btn-color: var(--cwb-accent-text);
+    --bs-btn-border-color: var(--cwb-accent-text);
+}
+
 .cwb-tplgrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -1191,11 +1226,6 @@
 .cwb-switch input {
     margin-top: 3px;
     flex: none;
-}
-
-/* The dialog follows the background of the board, not the colours of the page around it. */
-.cwb-switch small.text-muted {
-    color: var(--cwb-muted) !important; /* stylelint-disable-line declaration-no-important */
 }
 
 .cwb-field {
