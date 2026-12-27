@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_collabwhiteboard';
-$plugin->version = 2026122601;
+$plugin->version = 2026122700;
 $plugin->requires = 2025041400;
 $plugin->supported = [500, 503];
-$plugin->maturity = MATURITY_BETA;
-$plugin->release = '1.0.3';
+$plugin->maturity = MATURITY_STABLE;
+$plugin->release = '1.1.0';

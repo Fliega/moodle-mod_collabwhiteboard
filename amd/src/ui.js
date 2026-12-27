@@ -189,9 +189,11 @@ export class UI {
         this.root.appendChild(this.toastBox);
         this.root.addEventListener('keydown', (e) => this.keydown(e));
         this.root.addEventListener('keyup', (e) => B.tools.keyup(e));
-        // Buttons that are rebuilt while focused drop focus to the page body; keep the shortcuts working.
-        this.root.addEventListener('focusout', () => setTimeout(() => {
-            if (document.activeElement === document.body && !this.panels.modal) {
+        // Buttons that are rebuilt, hidden or disabled while focused drop focus to the page body; keep the shortcuts working.
+        // Somebody who goes to another part of the page keeps the focus there: Moodle closes its drawers when it leaves them.
+        this.root.addEventListener('focusout', (e) => setTimeout(() => {
+            const gone = !e.target.isConnected || e.target.disabled || !e.target.getClientRects().length;
+            if (gone && document.activeElement === document.body && !this.panels.modal) {
                 this.root.focus({preventScroll: true});
             }
         }, 0));

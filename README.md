@@ -24,8 +24,6 @@ Browsers exchange changes through standard Moodle web services with short pollin
 Node.js process or Redis instance is needed, and the activity works behind proxies and firewalls that already allow
 access to Moodle.
 
-> **Status:** This is a beta release. Test it on a staging site before using it in production.
-
 ## Features
 
 ### Canvas
@@ -71,21 +69,21 @@ access to Moodle.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.3 (beta) |
+| Release | 1.1.0 |
 | Dependencies | None. No third-party code is included. |
 
 ## Quality
 
-| What | How much (version 1.0.3) |
+| What | How much (version 1.1.0) |
 | --- | --- |
 | Unit tests | 44 tests with 168 checks, on Moodle 5.3 with PostgreSQL and MariaDB |
-| Browser tests | 11 scenarios with 141 steps in Chrome, on Moodle 5.3 |
-| Trial with learners | 12 and 300 learners in one course, with up to 1,794 items on a board |
+| Browser tests | 11 scenarios with 141 steps in Chrome and in Firefox, on Moodle 5.3 |
+| Trial with learners, version 1.0.3 | 12 and 300 learners in one course, with up to 1,794 items on a board |
 | At the same moment | 30 people with 90 new notes in about 1 second, five times, none lost |
 | Access | Services called as teacher, tutor of one group, tutor without a group, learner, outsider and visitor |
 | Failures | Ended session, network switched off, request without an answer, server with 7 seconds for each answer |
 
-Not tested: Firefox and Safari, real tablets with a pen, a screen reader, MySQL, and more than 30 people at the same moment. The
+Not tested: Safari, real tablets with a pen, a screen reader, MySQL, and more than 30 people at the same moment. The
 figures come from a test site and do not replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) describes the cases
 and the test data.
 

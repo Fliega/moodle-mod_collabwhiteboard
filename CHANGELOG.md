@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+2026-12-27
+
+First stable version.
+
+- Firefox: the course index opens on phones and in narrow windows. The board took the keyboard focus back at once, and Moodle then closed
+  the index again. In all browsers, a click beside the board now leaves the focus there, so that the arrow keys scroll the page.
+- The browser tests also run in Firefox.
+
 ## 1.0.3
 
 2026-12-26
