@@ -101,7 +101,7 @@ Press **?** on the board for the complete list. The ones you will use most:
 ## For teachers: running a session
 
 1. **Pick a template or start empty.** Put instructions in a text item or a frame title.
-2. **Choose how people work.** In *Menu > Board settings* set the edit mode, turn on *Private notes* if you want ideas written in secret, and *Anonymous* if names would hold people back.
+2. **Choose how people work.** In *Menu > Board settings* set the edit mode, turn on *Private notes* if you want ideas written in secret, and *Anonymous mode* if names would hold people back. Decide before the start: once others have added something, anonymous mode cannot be switched off until their contributions are deleted.
 3. **Run the timer** (More > Timer) for a silent writing round.
 4. **Reveal** the private notes. Everybody's notes appear at once.
 5. **Cluster and vote.** Open voting, set a vote budget, let people place votes.

@@ -95,10 +95,13 @@ function collabwhiteboard_add_instance($data, $mform = null) {
  * @return bool
  */
 function collabwhiteboard_update_instance($data, $mform = null) {
-    global $DB;
+    global $DB, $USER;
     $data = collabwhiteboard_prepare($data);
     $data->timemodified = time();
     $data->id = $data->instance;
+    if (!$data->anonymous && !\mod_collabwhiteboard\local\board::leave_anonymous((int) $data->id, (int) $USER->id)) {
+        $data->anonymous = 1;
+    }
     unset($data->rev, $data->purgedrev, $data->locked, $data->votingopen);
     return $DB->update_record('collabwhiteboard', $data);
 }

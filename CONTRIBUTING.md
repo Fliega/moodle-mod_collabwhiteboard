@@ -33,6 +33,8 @@ vendor/bin/phpunit --testsuite mod_collabwhiteboard_testsuite
 php admin/tool/behat/cli/run.php --tags=@mod_collabwhiteboard
 ```
 
+The [test plan](docs/TEST_PLAN.md) lists the cases to try by hand and the script that creates a course for them.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

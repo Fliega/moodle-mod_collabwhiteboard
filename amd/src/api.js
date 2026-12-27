@@ -24,9 +24,12 @@
 
 import Ajax from 'core/ajax';
 
-const call = (methodname, args) => Ajax.call([{methodname, args}])[0];
+// Milliseconds after which the regular request counts as failed. The next one waits for it, so it must not hang forever.
+const SYNC_TIMEOUT = 30000;
 
-export const sync = (args) => call('mod_collabwhiteboard_sync', args).then((r) => JSON.parse(r.json));
+const call = (methodname, args, timeout = 0) => Ajax.call([{methodname, args}], true, true, false, timeout)[0];
+
+export const sync = (args) => call('mod_collabwhiteboard_sync', args, SYNC_TIMEOUT).then((r) => JSON.parse(r.json));
 
 export const managePage = (boardid, groupid, action, pageid = 0, title = '') =>
     call('mod_collabwhiteboard_manage_page', {boardid, groupid, action, pageid, title})

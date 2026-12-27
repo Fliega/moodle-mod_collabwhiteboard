@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.0.3
+
+2026-12-26
+
+- The completion rule "items added" works. Until now nobody was ever marked as done, although the condition itself was shown as
+  met. Learners who had already added enough are marked by a task that runs once after the update. Whoever is marked stays
+  marked when items are removed later.
+- Changes no longer get lost when somebody opens another page while the network is down or while more than 300 changes wait. The
+  board sends everything first, or stays on the page and says why.
+- Many long strokes at once, for example after an import or some time offline, are sent in several parts. Before, the server
+  refused them again and again, and the board stayed offline.
+- A stroke with more than 4000 points is continued as a second one. Before, it was stored without its points and was gone after
+  loading the page again.
+- A request that gets no answer is given up after 30 seconds and repeated. Before, the board stopped sending without a sign.
+- Names of pages and versions may contain "p<0.05" or "n<30". Before, such a name was refused.
+- When saving, restoring or deleting a version is refused, the reason is shown.
+- The board no longer covers the links *Previous* and *Next* of Moodle 5.3 at the foot of the page.
+- On phones, the tools of the board no longer cover the button that opens the course index.
+- Anonymous mode stays on as soon as others have added something. Before, a teacher could switch it off, and the whole class saw
+  the real names on the old notes. The board settings and the activity settings say why. Deleting all contributions of others or
+  a course reset frees the switch. Their items in older versions then come back without an author.
+- Dark mode of the site and the dark board background: texts and buttons in all dialogs, menus and panels are readable, for example
+  *Reveal private notes*, explanations and selected tools. In light mode the name of the open page, *Delete*, the number of
+  comments and the initials of people have more contrast.
+- With the course index and a side panel open, the page tabs can be clicked again. Before, the tools at the top right lay over them,
+  at 1366 pixels for example. The tools now stay in their corner above the panel, a long board name becomes shorter, and with many
+  people online the row shows fewer faces. The reactions no longer cover the zoom
+  buttons, and on phones an open panel leaves the zoom buttons free.
+- The names beside the pointers of others, the names on notes and the numbers on comments have more contrast.
+
 ## 1.0.2
 
 - A new board gets one first page, also when a whole class opens it at the same moment.

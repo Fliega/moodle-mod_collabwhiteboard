@@ -40,6 +40,7 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
      * Defines the form.
      */
     public function definition() {
+        global $USER;
         $mform = $this->_form;
 
         $mform->addElement('header', 'general', get_string('general', 'form'));
@@ -71,6 +72,13 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
         $mform->addHelpButton('privatenotes', 'privatenotes', 'mod_collabwhiteboard');
         $mform->addElement('advcheckbox', 'anonymous', get_string('anonymous', 'mod_collabwhiteboard'));
         $mform->addHelpButton('anonymous', 'anonymous', 'mod_collabwhiteboard');
+        if (
+            $this->_instance && !empty($this->current->anonymous)
+                && \mod_collabwhiteboard\local\board::has_others((int) $this->_instance, (int) $USER->id)
+        ) {
+            $mform->hardFreeze('anonymous');
+            $mform->addElement('static', 'anonymousfixed', '', get_string('js_anonymous_fixed', 'mod_collabwhiteboard'));
+        }
 
         $mform->addElement('text', 'maxvotes', get_string('maxvotes', 'mod_collabwhiteboard'), ['size' => 4]);
         $mform->setType('maxvotes', PARAM_INT);

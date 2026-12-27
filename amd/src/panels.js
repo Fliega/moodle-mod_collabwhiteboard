@@ -25,7 +25,7 @@
 
 /* eslint-disable max-len */
 
-import {h, icon, initials, ago, debounce} from 'mod_collabwhiteboard/util';
+import {h, icon, initials, ink, ago, debounce} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import * as Api from 'mod_collabwhiteboard/api';
 import {TEMPLATES, instantiate} from 'mod_collabwhiteboard/templates';
@@ -78,6 +78,7 @@ export class Panels {
         this.current = id;
         this.drawer.hidden = false;
         this.ui.root.classList.add('cwb-drawer-open');
+        this.ui.reposition();
         for (const [k, b] of Object.entries(this.ui.drawerBtns)) {
             b.classList.toggle('on', k === id);
         }
@@ -88,6 +89,7 @@ export class Panels {
         this.current = null;
         this.drawer.hidden = true;
         this.ui.root.classList.remove('cwb-drawer-open');
+        this.ui.reposition();
         Object.values(this.ui.drawerBtns).forEach((b) => b.classList.remove('on'));
         this.ui.root.focus({preventScroll: true});
         this.B.R.resize();
@@ -128,7 +130,7 @@ export class Panels {
             }
         }
         const person = (id, name, color, extra, you) => h('li', {"class": 'cwb-person'}, [
-            h('span', {"class": 'cwb-avatar', style: {background: color}, text: initials(name)}),
+            h('span', {"class": 'cwb-avatar', style: {background: color, color: ink(color)}, text: initials(name)}),
             h('span', {"class": 'cwb-pname'}, [h('strong', {text: name + (you ? ' (' + t('you') + ')' : '')}), h('small', {"class": 'text-muted', text: extra.text || ''})]),
             extra.action || null,
         ]);
@@ -186,7 +188,7 @@ export class Panels {
                 B.centerOn(r);
                 this.ui.openComment(r.id, false);
             }}, [
-                h('span', {"class": 'cwb-avatar', style: {background: u.c}, text: initials(u.n)}),
+                h('span', {"class": 'cwb-avatar', style: {background: u.c, color: ink(u.c)}, text: initials(u.n)}),
                 h('span', {"class": 'cwb-pname'}, [h('strong', {text: u.n}), h('span', {"class": 'cwb-excerpt', text: (r.d.tx || t('comment_empty')).slice(0, 140)}),
                     replies ? h('small', {"class": 'text-muted', text: t('replies_n', replies)}) : null]),
             ])]);
@@ -240,6 +242,24 @@ export class Panels {
         }}, [icon(ic), h('span', {"class": 'cwb-pname'}, [h('span', {"class": 'cwb-excerpt', text: text.slice(0, 120)}), u && !B.set.an ? h('small', {"class": 'text-muted', text: u.n}) : null])]);
     }
 
+    /**
+     * Changes the saved versions of the page. Says why if the server refuses it.
+     *
+     * @param {string} action save, restore or delete.
+     * @param {number} id Version, 0 for a new one.
+     * @param {string} name Name of a new version.
+     * @returns {Promise<boolean>} Whether it worked.
+     */
+    async changeVersion(action, id, name = '') {
+        try {
+            await Api.snapshots(this.B.cfg.boardid, this.B.doc.pageid, action, id, name);
+            return true;
+        } catch (e) {
+            this.ui.toast((e && e.message) || this.t('failed'), 'danger', 8000);
+            return false;
+        }
+    }
+
     async historyPanel() {
         const B = this.B;
         const t = this.t;
@@ -258,22 +278,25 @@ export class Panels {
         if (B.manage) {
             const input = h('input', {type: 'text', "class": 'form-control form-control-sm', placeholder: t('version_name'), maxlength: 80, 'aria-label': t('version_name')});
             kids.push(h('div', {"class": 'cwb-savever'}, [input, h('button', {type: 'button', "class": 'btn btn-sm btn-primary', text: t('save_version'), onclick: async() => {
-                await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'save', 0, input.value.trim());
-                this.ui.toast(t('version_saved'), 'success');
-                this.historyPanel();
+                if (await this.changeVersion('save', 0, input.value.trim())) {
+                    this.ui.toast(t('version_saved'), 'success');
+                    this.historyPanel();
+                }
             }})]));
         }
         kids.push(list.length ? h('ul', {"class": 'cwb-list'}, list.map((s) => h('li', {"class": 'cwb-version'}, [
             h('span', {"class": 'cwb-pname'}, [h('strong', {text: s.name || (s.auto ? t('autosaved') : t('version'))}),
                 h('small', {"class": 'text-muted', text: t('version_info', {ago: ago(s.time, B.sync.serverNow()), items: s.count})})]),
             B.manage ? h('button', {type: 'button', "class": 'btn btn-sm btn-outline-secondary', text: t('restore'), onclick: () => this.confirm(t('restore_q'), async() => {
-                await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'restore', s.id);
-                B.sync.schedule(0);
-                this.ui.toast(t('version_restored'), 'success');
+                if (await this.changeVersion('restore', s.id)) {
+                    B.sync.schedule(0);
+                    this.ui.toast(t('version_restored'), 'success');
+                }
             })}) : null,
             B.manage ? h('button', {type: 'button', "class": 'cwb-iconbtn danger', title: t('delete'), 'aria-label': t('delete'), onclick: async() => {
-                await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'delete', s.id);
-                this.historyPanel();
+                if (await this.changeVersion('delete', s.id)) {
+                    this.historyPanel();
+                }
             }}, [icon('fa-trash')]) : null,
         ]))) : h('p', {"class": 'cwb-empty', text: t('no_versions')}));
         this.body.replaceChildren(...kids);
@@ -497,7 +520,8 @@ export class Panels {
         const sel = (key, label, options, current) => h('label', {"class": 'cwb-field'}, [h('span', {text: label}), h('select', {"class": 'form-select', onchange: (e) => {
             changes[key] = isNaN(e.target.value) ? e.target.value : Number(e.target.value);
         }}, options.map(([v, l]) => h('option', {value: v, selected: String(v) === String(current) ? true : null, text: l})))]);
-        const sw = (key, label, current, help) => h('label', {"class": 'cwb-switch'}, [h('input', {type: 'checkbox', "class": 'form-check-input', checked: current ? true : null,
+        const sw = (key, label, current, help, fixed) => h('label', {"class": 'cwb-switch'}, [h('input', {type: 'checkbox', "class": 'form-check-input', checked: current ? true : null,
+            disabled: fixed ? true : null,
             onchange: (e) => {
                 changes[key] = e.target.checked ? 1 : 0;
             }}), h('span', {}, [h('strong', {text: label}), help ? h('small', {"class": 'text-muted d-block', text: help}) : null])]);
@@ -518,7 +542,7 @@ export class Panels {
             }})]),
             sel('background', t('background'), ['dots', 'grid', 'lines', 'plain', 'dark'].map((k) => [k, t('background_' + k)]), B.set.bg),
             sw('privatenotes', t('privatenotes'), B.set.pn, t('privatenotes_help')),
-            sw('anonymous', t('anonymous'), B.set.an, t('anonymous_help')),
+            sw('anonymous', t('anonymous'), B.set.an, B.set.af ? t('anonymous_fixed') : t('anonymous_help'), B.set.af),
             h('div', {"class": 'cwb-sectionhead', text: t('set_tools')}),
             h('div', {"class": 'cwb-actions'}, [
                 act(t('reveal_notes'), 'reveal', t('reveal_q')),
@@ -529,7 +553,11 @@ export class Panels {
         ]);
         this.dialog(t('boardsettings'), body, [{text: t('cancel')}, {text: t('save'), primary: true, onclick: async() => {
             if (Object.keys(changes).length) {
-                await B.admin('settings', changes);
+                const res = await B.admin('settings', changes);
+                if (res && changes.anonymous === 0 && B.set.an) {
+                    // Somebody has added something since the dialog was opened.
+                    this.ui.toast(t('anonymous_fixed'), 'warning');
+                }
             }
         }}]);
     }

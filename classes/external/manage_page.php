@@ -43,7 +43,7 @@ class manage_page extends external_api {
             'groupid' => new external_value(PARAM_INT, 'Group id, 0 for the shared board'),
             'action' => new external_value(PARAM_ALPHA, 'add, rename, left, right, duplicate, delete'),
             'pageid' => new external_value(PARAM_INT, 'Page id', VALUE_DEFAULT, 0),
-            'title' => new external_value(PARAM_TEXT, 'Title', VALUE_DEFAULT, ''),
+            'title' => new external_value(PARAM_RAW, 'Title', VALUE_DEFAULT, ''),
         ]);
     }
 

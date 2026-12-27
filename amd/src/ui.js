@@ -26,7 +26,7 @@
 
 /* eslint-disable max-len */
 
-import {h, icon, initials, debounce, webUrl} from 'mod_collabwhiteboard/util';
+import {h, icon, initials, ink, debounce, webUrl} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import {fitFont, measureText, FONTS} from 'mod_collabwhiteboard/draw';
 import {Panels} from 'mod_collabwhiteboard/panels';
@@ -225,6 +225,7 @@ export class UI {
      * Keeps the page tabs in the space between the two bars of the first row, whose width depends on their content.
      */
     placeTabs() {
+        this.topleft.style.maxWidth = '';
         this.tabs.style.maxWidth = '';
         this.tabs.style.translate = '';
         if (this.root.classList.contains('cwb-narrow')) {
@@ -233,6 +234,12 @@ export class UI {
             return;
         }
         const [first, last] = [this.topleft, this.topright].sort((a, b) => a.offsetLeft - b.offsetLeft);
+        const wanted = this.root.classList.contains('cwb-drawer-open') ? 120 : 80;
+        const missing = Math.min(this.tabs.offsetWidth, wanted) - (last.offsetLeft - first.offsetLeft - first.offsetWidth - 20);
+        if (missing > 0) {
+            // A long board name gives way to the tabs.
+            this.topleft.style.maxWidth = Math.max(this.topleft.offsetWidth - missing, 130) + 'px';
+        }
         const from = first.offsetLeft + first.offsetWidth + 10;
         const to = last.offsetLeft - 10;
         if (this.tabs.offsetWidth > to - from) {
@@ -573,8 +580,8 @@ export class UI {
         const list = [...B.people.values()].filter((p) => !p.idle || p.hand).slice(0, 5);
         const all = B.people.size;
         const faces = list.map((p) => h('span', {"class": 'cwb-avatar' + (p.hand ? ' hand' : '') + (B.following === p.id ? ' follow' : ''),
-            style: {background: p.color}, title: p.name + (p.present ? ' - ' + t('presenting') : ''), text: p.hand ? '✋' : initials(p.name)}));
-        faces.push(h('span', {"class": 'cwb-avatar me', style: {background: B.me.color}, title: B.me.name + ' (' + t('you') + ')', text: initials(B.me.name)}));
+            style: {background: p.color, color: ink(p.color)}, title: p.name + (p.present ? ' - ' + t('presenting') : ''), text: p.hand ? '✋' : initials(p.name)}));
+        faces.push(h('span', {"class": 'cwb-avatar me', style: {background: B.me.color, color: ink(B.me.color)}, title: B.me.name + ' (' + t('you') + ')', text: initials(B.me.name)}));
         if (all > 5) {
             faces.push(h('span', {"class": 'cwb-avatar more', text: '+' + (all - 5)}));
         }
@@ -1176,9 +1183,9 @@ export class UI {
         const toolMode = !box && this.ctx.dataset.mode === 'tool';
         if (toolMode) {
             this.ctx.hidden = false;
-            this.ctx.style.left = '50%';
+            this.ctx.style.left = this.root.classList.contains('cwb-drawer-open') ? this.bottomcenter.offsetLeft + 'px' : '50%';
             this.ctx.style.top = 'auto';
-            this.ctx.style.bottom = this.root.classList.contains('cwb-narrow') ? '116px' : '78px';
+            this.ctx.style.bottom = this.root.matches('.cwb-narrow, .cwb-drawer-open') ? '116px' : '78px';
             this.ctx.style.transform = 'translateX(-50%)';
             return;
         }

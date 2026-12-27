@@ -46,7 +46,7 @@ Writes take a short lock per board (`core\lock`) so revisions are handed out in 
 ## Limits and housekeeping
 
 - 100 pictures per learner and board; teachers have no limit
-- 5000 items per board by default (set per board), 300 changes per request, 48 KB per item
+- 5000 items per board by default (set per board), 300 changes and 900 KB per request, 48 KB per item
 - Large boards are sent in pages of 1500 items
 - Deleted items stay as markers for 7 days, then are removed by the *cleanup* scheduled task. A browser that was away longer than that reloads the board
 - Presence and events are short-lived and cleared by the same task
@@ -61,6 +61,8 @@ The tasks are listed at *Site administration > Server > Tasks > Scheduled tasks*
 The plugin implements the Moodle Privacy API: the metadata declaration, finding a user's contexts, export and deletion for one user, for a context and for several users. Items a person created are deleted or exported with their name; comments, votes and pictures too, and also items that only exist in a saved version. Pictures are stored in the Moodle file system under the activity context.
 
 Anonymous boards hide names and user ids from learners in the interface and in the data sent to the browser: each person appears under an alias and a number that belongs to this board only. Teachers always see names.
+
+Once somebody else has added an item, comment or vote, a teacher cannot switch anonymous mode off, neither on the board nor in the activity settings or through web services. It is free again when the contributions of others are deleted on all pages of all groups, or after a course reset. When it is then switched off, the items of others in saved versions lose their author, so that restoring a version shows no names. Copies and restored backups keep the mode they were made with.
 
 ## Backup and restore
 

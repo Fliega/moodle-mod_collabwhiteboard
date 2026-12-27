@@ -34,6 +34,8 @@ const NON_HITTABLE = ['vote', 'reply'];
 const SHAPES = G.SHAPE_TYPES;
 const BINDABLE = [...SHAPES, 'sticky', 'text', 'image'];
 const MIN = 12;
+// Numbers in one item of the pen. The server takes at most 8000, and 48 KB.
+const MAX_STROKE = 4000;
 
 export class Tools {
     /**
@@ -835,10 +837,32 @@ export class Tools {
             return;
         }
         d.pts.push(wx, wy);
+        if (d.pts.length > MAX_STROKE) {
+            this.continuePen(d, wx, wy);
+            return;
+        }
         const now = performance.now();
         if (now - d.last > 24) {
             d.last = now;
             this.doc.patch(d.id, {pts: d.pts.slice()});
+        }
+    }
+
+    /**
+     * Goes on with a new item where a very long stroke is, because the server takes a limited number of points for one item.
+     * Both parts belong to one group, so they are moved together.
+     *
+     * @param {Object} d The drag.
+     * @param {number} wx World x.
+     * @param {number} wy World y.
+     */
+    continuePen(d, wx, wy) {
+        d.group = d.group || G.uid();
+        this.finishPen(d);
+        const row = this.doc.get(d.id);
+        if (row) {
+            d.id = this.doc.create('pen', Object.assign({}, row.d, {pts: [wx, wy]})).id;
+            d.pts = [wx, wy];
         }
     }
 
@@ -848,7 +872,7 @@ export class Tools {
         if (pts.length >= 6) {
             pts = G.simplify(pts, 0.7 / z);
         }
-        this.doc.patch(d.id, {pts});
+        this.doc.patch(d.id, d.group ? {pts, g: d.group} : {pts});
     }
 
     doDraw(wx, wy, e) {

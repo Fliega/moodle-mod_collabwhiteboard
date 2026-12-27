@@ -13,7 +13,8 @@
     --cwb-hover: rgba(47, 111, 237, 0.09);
     --cwb-accent: #2f6fed;
     --cwb-accent-fg: #fff;
-    --cwb-danger: #e5484d;
+    --cwb-accent-text: #2563d9;
+    --cwb-danger: #c62a2f;
     --cwb-shadow: 0 6px 24px rgba(15, 20, 40, 0.14), 0 1px 3px rgba(15, 20, 40, 0.1);
     --cwb-radius: 12px;
     position: relative;
@@ -38,6 +39,9 @@
     --cwb-line: rgba(255, 255, 255, 0.12);
     --cwb-hover: rgba(120, 160, 255, 0.16);
     --cwb-accent: #6b97ff;
+    --cwb-accent-fg: #16181d;
+    --cwb-accent-text: #8fb0ff;
+    --cwb-danger: #ff8589;
     --cwb-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
     background: #16181d;
 }
@@ -99,7 +103,8 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: 10;
+    /* Below the fixed parts of Moodle: the button of the course index has 2 on phones, the bar at the foot of the page 3. */
+    z-index: 1;
 }
 
 .cwb-layer {
@@ -301,12 +306,11 @@
 
 .cwb-tab.on {
     background: var(--cwb-hover);
-    color: var(--cwb-accent);
+    color: var(--cwb-accent-text);
 }
 
 .cwb-tabn {
     font-size: 11px;
-    opacity: 0.7;
 }
 
 .cwb-tabt {
@@ -327,20 +331,27 @@
     align-items: center;
     gap: 2px;
     padding: 4px 6px;
+    max-width: calc(100% - 308px);
 }
 
 .cwb-narrow .cwb-topright {
     left: 14px;
     right: auto;
     top: 68px;
+    max-width: calc(100% - 28px);
 }
 
 .cwb-avatars {
     display: flex;
     align-items: center;
     flex-direction: row-reverse;
-    padding: 0 6px 0 2px;
+    margin-left: -8px;
+    padding: 0 6px 0 10px;
     cursor: pointer;
+    /* Without room, the faces at the end go first and the number of the others stays. */
+    min-width: 37px;
+    justify-content: flex-end;
+    overflow-x: clip;
 }
 
 .cwb-avatar {
@@ -360,6 +371,7 @@
 
 .cwb-avatar.more {
     background: var(--cwb-muted);
+    color: var(--cwb-bg);
 }
 
 .cwb-avatar.hand {
@@ -421,7 +433,7 @@
 .cwb-pill.on {
     background: var(--cwb-accent);
     border-color: var(--cwb-accent);
-    color: #fff;
+    color: var(--cwb-accent-fg);
 }
 
 .cwb-narrow .cwb-pill span {
@@ -437,7 +449,7 @@
     padding: 0 4px;
     border-radius: 8px;
     background: var(--cwb-danger);
-    color: #fff;
+    color: var(--cwb-bg);
     font-size: 10px;
     font-weight: 700;
     line-height: 16px;
@@ -463,8 +475,7 @@
     gap: 8px;
 }
 
-.cwb-drawer-open .cwb-bottomright,
-.cwb-drawer-open .cwb-topright {
+.cwb-drawer-open .cwb-bottomright {
     right: calc(var(--cwb-drawer, 340px) + 24px);
 }
 
@@ -521,8 +532,14 @@
     pointer-events: auto;
 }
 
-.cwb-narrow .cwb-bottomcenter {
+.cwb-narrow .cwb-bottomcenter,
+.cwb-drawer-open .cwb-bottomcenter {
     bottom: 64px;
+}
+
+/* In the middle of what the panel leaves free. */
+.cwb-drawer-open:not(.cwb-narrow) .cwb-bottomcenter {
+    left: calc((100% - var(--cwb-drawer, 340px) - 24px) / 2);
 }
 
 .cwb-reactions {
@@ -617,7 +634,7 @@
     bottom: 1px;
     font-size: 8px;
     font-weight: 800;
-    opacity: 0.55;
+    opacity: 0.7;
 }
 
 /* Popovers, flyouts and menus */
@@ -754,6 +771,10 @@
     font-family: inherit;
 }
 
+.cwb-menuitem:hover kbd {
+    color: var(--cwb-fg);
+}
+
 .cwb-sep {
     margin: 4px 0;
     border: 0;
@@ -821,7 +842,7 @@
 .cwb-pillbtn.on {
     background: var(--cwb-accent);
     border-color: var(--cwb-accent);
-    color: #fff;
+    color: var(--cwb-accent-fg);
 }
 
 .cwb-check,
@@ -919,8 +940,17 @@
     left: 8px;
     right: 8px;
     top: auto;
+    bottom: 64px;
     width: auto;
-    height: 55%;
+    height: calc(55% - 50px);
+}
+
+.cwb-drawer-open.cwb-narrow .cwb-left {
+    max-height: calc(45% - 144px);
+}
+
+.cwb-drawer-open.cwb-narrow .cwb-tool {
+    flex: none;
 }
 
 .cwb-drawer-open.cwb-narrow .cwb-bottomright,
@@ -1115,6 +1145,34 @@
 .cwb-dbody {
     padding: 16px 20px;
     overflow-y: auto;
+}
+
+/* Dialogs and panels follow the board. These texts and buttons follow the page, which can be dark around a light board
+   or the reverse. */
+.cwb .text-muted {
+    --bs-secondary-color: rgba(29, 33, 37, 0.75);
+}
+
+.cwb.cwb-dark .text-muted {
+    --bs-secondary-color: rgba(236, 238, 244, 0.75);
+}
+
+[data-bs-theme="dark"] .cwb:not(.cwb-dark) .btn-outline-secondary,
+.cwb.cwb-dark .btn.btn-outline-secondary {
+    --bs-btn-color: var(--cwb-muted);
+    --bs-btn-border-color: var(--cwb-muted);
+}
+
+[data-bs-theme="dark"] .cwb:not(.cwb-dark) .btn-outline-danger,
+.cwb.cwb-dark .btn.btn-outline-danger {
+    --bs-btn-color: var(--cwb-danger);
+    --bs-btn-border-color: var(--cwb-danger);
+}
+
+[data-bs-theme="dark"] .cwb:not(.cwb-dark) .btn-outline-primary,
+.cwb.cwb-dark .btn.btn-outline-primary {
+    --bs-btn-color: var(--cwb-accent-text);
+    --bs-btn-border-color: var(--cwb-accent-text);
 }
 
 .cwb-tplgrid {
