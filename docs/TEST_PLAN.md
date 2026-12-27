@@ -105,6 +105,9 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
   view of the teacher.
 - [ ] TP-45 Set *Require items* to 2. After the second item the activity is marked as done for the learner, also in the report on
   activity completion. (Unit test)
+- [ ] TP-47 On "Anonymous questions", `boardN1` adds a note. As `boardNteacher`, *Anonymous mode* is fixed in the board settings and in
+  the activity settings, with the reason. Clear all pages, switch it off and restore the version from before: the note is back,
+  and `boardN2` sees no name on it. (Browser and unit test)
 - [ ] TP-46 Update from version 1.0.2 with such a board and run cron. Learners who had enough items are marked as done. (Unit
   test)
 

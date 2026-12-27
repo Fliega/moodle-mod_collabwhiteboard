@@ -1193,6 +1193,11 @@
     flex: none;
 }
 
+/* The dialog follows the background of the board, not the colours of the page around it. */
+.cwb-switch small.text-muted {
+    color: var(--cwb-muted) !important; /* stylelint-disable-line declaration-no-important */
+}
+
 .cwb-field {
     display: flex;
     flex-direction: column;

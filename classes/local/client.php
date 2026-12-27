@@ -72,7 +72,7 @@ class client {
             ],
             'caps' => ['draw' => $access->draw, 'manage' => $access->manage,
                 'export' => has_capability('mod/collabwhiteboard:export', $access->context)],
-            'set' => board::settings_payload($access->board),
+            'set' => board::settings_payload($access->board, $access->manage ? (int) $USER->id : 0),
             'pollms' => max(1000, min(5000, $poll ?: 1500)),
             'idlepollms' => max(3000, min(30000, $idle ?: 8000)),
             'maxupload' => max(1, (int) get_config('mod_collabwhiteboard', 'maxupload') ?: 3),

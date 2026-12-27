@@ -62,6 +62,8 @@ The plugin implements the Moodle Privacy API: the metadata declaration, finding 
 
 Anonymous boards hide names and user ids from learners in the interface and in the data sent to the browser: each person appears under an alias and a number that belongs to this board only. Teachers always see names.
 
+Once somebody else has added an item, comment or vote, a teacher cannot switch anonymous mode off, neither on the board nor in the activity settings or through web services. It is free again when the contributions of others are deleted on all pages of all groups, or after a course reset. When it is then switched off, the items of others in saved versions lose their author, so that restoring a version shows no names. Copies and restored backups keep the mode they were made with.
+
 ## Backup and restore
 
 Boards, pages, items and pictures go into the course backup, with or without user data. Saved versions are not included. If the groups are not restored, the pages of group boards are left out. Without user data you get the activity and its settings with an empty board.

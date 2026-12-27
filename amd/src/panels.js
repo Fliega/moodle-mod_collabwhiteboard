@@ -518,7 +518,8 @@ export class Panels {
         const sel = (key, label, options, current) => h('label', {"class": 'cwb-field'}, [h('span', {text: label}), h('select', {"class": 'form-select', onchange: (e) => {
             changes[key] = isNaN(e.target.value) ? e.target.value : Number(e.target.value);
         }}, options.map(([v, l]) => h('option', {value: v, selected: String(v) === String(current) ? true : null, text: l})))]);
-        const sw = (key, label, current, help) => h('label', {"class": 'cwb-switch'}, [h('input', {type: 'checkbox', "class": 'form-check-input', checked: current ? true : null,
+        const sw = (key, label, current, help, fixed) => h('label', {"class": 'cwb-switch'}, [h('input', {type: 'checkbox', "class": 'form-check-input', checked: current ? true : null,
+            disabled: fixed ? true : null,
             onchange: (e) => {
                 changes[key] = e.target.checked ? 1 : 0;
             }}), h('span', {}, [h('strong', {text: label}), help ? h('small', {"class": 'text-muted d-block', text: help}) : null])]);
@@ -539,7 +540,7 @@ export class Panels {
             }})]),
             sel('background', t('background'), ['dots', 'grid', 'lines', 'plain', 'dark'].map((k) => [k, t('background_' + k)]), B.set.bg),
             sw('privatenotes', t('privatenotes'), B.set.pn, t('privatenotes_help')),
-            sw('anonymous', t('anonymous'), B.set.an, t('anonymous_help')),
+            sw('anonymous', t('anonymous'), B.set.an, B.set.af ? t('anonymous_fixed') : t('anonymous_help'), B.set.af),
             h('div', {"class": 'cwb-sectionhead', text: t('set_tools')}),
             h('div', {"class": 'cwb-actions'}, [
                 act(t('reveal_notes'), 'reveal', t('reveal_q')),
@@ -550,7 +551,11 @@ export class Panels {
         ]);
         this.dialog(t('boardsettings'), body, [{text: t('cancel')}, {text: t('save'), primary: true, onclick: async() => {
             if (Object.keys(changes).length) {
-                await B.admin('settings', changes);
+                const res = await B.admin('settings', changes);
+                if (res && changes.anonymous === 0 && B.set.an) {
+                    // Somebody has added something since the dialog was opened.
+                    this.ui.toast(t('anonymous_fixed'), 'warning');
+                }
             }
         }}]);
     }

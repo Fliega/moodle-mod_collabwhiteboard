@@ -16,6 +16,7 @@
 
 namespace mod_collabwhiteboard;
 
+use mod_collabwhiteboard\external\admin_action;
 use mod_collabwhiteboard\external\manage_page;
 use mod_collabwhiteboard\external\snapshots;
 use mod_collabwhiteboard\external\sync;
@@ -33,12 +34,14 @@ use mod_collabwhiteboard\local\rules;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_collabwhiteboard\local\board
  * @covers     \mod_collabwhiteboard\local\client
+ * @covers     \mod_collabwhiteboard\external\admin_action
  * @covers     \mod_collabwhiteboard\external\manage_page
  * @covers     \mod_collabwhiteboard\external\snapshots
  * @covers     \mod_collabwhiteboard\external\sync
  * @covers     \mod_collabwhiteboard\external\upload_media
  * @covers     \mod_collabwhiteboard\task\repair_completion
  * @covers     ::collabwhiteboard_reset_userdata
+ * @covers     ::collabwhiteboard_update_instance
  */
 final class access_test extends \advanced_testcase {
     /** @var string A picture of one pixel. */
@@ -233,6 +236,87 @@ final class access_test extends \advanced_testcase {
         $this->assertCount(1, $list);
         $this->assertNotEquals($this->teacher->id, $list[0]['userid']);
         $this->assertStringNotContainsString(fullname($this->teacher), $list[0]['by']);
+    }
+
+    /**
+     * Saves the settings of the activity as the form does.
+     *
+     * @param int $anonymous Anonymous mode.
+     */
+    private function save_form(int $anonymous): void {
+        collabwhiteboard_update_instance((object) ['instance' => $this->board->id, 'name' => 'Board', 'anonymous' => $anonymous]);
+    }
+
+    /**
+     * Anonymous mode stays on as soon as others have added something, in the board and in the activity settings.
+     */
+    public function test_anonymous_stays_on(): void {
+        global $DB;
+        $mode = fn(): int => (int) $DB->get_field('collabwhiteboard', 'anonymous', ['id' => $this->board->id]);
+        $switch = function (int $value): array {
+            $json = json_encode(['anonymous' => $value, 'votingopen' => 1]);
+            $answer = admin_action::execute((int) $this->board->id, 0, 'settings', $json);
+            return json_decode($answer['set'], true);
+        };
+        $this->make_board(['anonymous' => 1]);
+        $this->setUser($this->teacher);
+        $this->sync($this->teacher, [$this->op('mine')], self::TEACHER);
+        $this->assertSame(0, $switch(0)['an']);
+        $this->assertSame(1, $switch(1)['an']);
+        $this->save_form(0);
+        $this->assertSame(0, $mode());
+        $this->save_form(1);
+        $this->assertSame(1, $mode());
+
+        $this->board = $DB->get_record('collabwhiteboard', ['id' => $this->board->id], '*', MUST_EXIST);
+        $this->sync($this->student, [$this->op('theirs')]);
+        $set = $switch(0);
+        $this->assertSame([1, 1, 1], [$set['an'], $set['af'], $set['vo']]);
+        $this->save_form(0);
+        $this->assertSame(1, $mode());
+        // Learners do not get to know why, and see no name.
+        $answer = $this->sync($this->other);
+        $this->assertSame([1, 0], [$answer['set']['an'], $answer['set']['af']]);
+        $this->assertStringNotContainsString(fullname($this->student), json_encode($answer));
+    }
+
+    /**
+     * Without contributions of others the mode can be switched off, and a version does not bring the names back.
+     */
+    public function test_anonymous_after_clearing(): void {
+        global $DB;
+        $this->make_board(['anonymous' => 1, 'votingopen' => 1]);
+        $this->setUser($this->teacher);
+        $id = (int) $this->student->id;
+        $this->sync($this->teacher, [$this->op('mine')], self::TEACHER);
+        $this->sync($this->student, [$this->op('theirs')]);
+        $this->sync($this->student, [$this->op('v' . $id . '_mine', 'vote', ['ta' => 'mine'])]);
+        board::clear_page($this->board, $this->page, (int) $this->teacher->id, time());
+        $this->assertSame(0, board::settings_payload($this->board, (int) $this->teacher->id)['af']);
+        $this->board = board::update_settings($this->board, ['anonymous' => 0], time());
+        $this->assertEquals(0, $this->board->anonymous);
+
+        $version = $DB->get_record('collabwhiteboard_snap', ['boardid' => $this->board->id], '*', MUST_EXIST);
+        board::restore_snapshot($this->board, $this->page, $version, (int) $this->teacher->id, time());
+        $answer = $this->sync($this->other);
+        $this->assertCount(3, $answer['els']);
+        $authors = array_column($answer['els'], 'u', 'id');
+        $this->assertSame([(int) $this->teacher->id, 0], [$authors['mine'], $authors['theirs']]);
+        $this->assertStringNotContainsString(fullname($this->student), json_encode($answer));
+        $this->assertStringNotContainsString('v' . $id . '_', json_encode($answer));
+    }
+
+    /**
+     * A course reset frees the switch too.
+     */
+    public function test_anonymous_after_reset(): void {
+        global $DB;
+        $this->make_board(['anonymous' => 1]);
+        $this->setUser($this->teacher);
+        $this->sync($this->student, [$this->op('theirs')]);
+        collabwhiteboard_reset_userdata((object) ['courseid' => $this->course->id, 'reset_collabwhiteboard' => 1]);
+        $this->save_form(0);
+        $this->assertEquals(0, $DB->get_field('collabwhiteboard', 'anonymous', ['id' => $this->board->id]));
     }
 
     /**

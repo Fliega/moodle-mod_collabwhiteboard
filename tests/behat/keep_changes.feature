@@ -89,3 +89,25 @@ Feature: Changes on a whiteboard are not lost
     When I click on "Restore" "button"
     And I click on "OK" "button"
     Then I should see "This would exceed the limit of 5 items"
+
+  Scenario: Anonymous mode stays on while the board holds something of others
+    Given the following "activities" exist:
+      | activity         | name      | course | idnumber | anonymous |
+      | collabwhiteboard | Questions | C1     | cw2      | 1         |
+    And I am on the "Questions" "collabwhiteboard activity" page logged in as student1
+    And the whiteboard is ready
+    And I put 1 notes on the whiteboard
+    And the whiteboard should be saved
+    When I am on the "Questions" "collabwhiteboard activity" page logged in as teacher1
+    And the whiteboard is ready
+    And I click on "Board menu" "button" in the "[data-region='cwb-root']" "css_element"
+    And I click on "Board settings" "text" in the "[data-region='cwb-root']" "css_element"
+    Then I should see "others have added something under an alias"
+    And the "Anonymous mode" "checkbox" should be disabled
+    When I am on the "Questions" "collabwhiteboard activity editing" page
+    And I expand all fieldsets
+    Then I should see "others have added something under an alias"
+    When I press "Save and display"
+    And I am on the "Questions" "collabwhiteboard activity editing" page
+    And I expand all fieldsets
+    Then I should see "others have added something under an alias"

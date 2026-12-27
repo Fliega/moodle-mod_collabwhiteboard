@@ -18,6 +18,10 @@
 - When saving, restoring or deleting a version is refused, the reason is shown.
 - The board no longer covers the links *Previous* and *Next* of Moodle 5.3 at the foot of the page.
 - On phones, the tools of the board no longer cover the button that opens the course index.
+- Anonymous mode stays on as soon as others have added something. Before, a teacher could switch it off, and the whole class saw
+  the real names on the old notes. The board settings and the activity settings say why. Deleting all contributions of others or
+  a course reset frees the switch. Their items in older versions then come back without an author.
+- The explanations in the board settings are readable in dark mode.
 
 ## 1.0.2
 

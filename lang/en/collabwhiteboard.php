@@ -28,7 +28,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['anonymous'] = 'Anonymous mode';
-$string['anonymous_help'] = 'Students see each other as animal aliases. Teachers still see real names.';
+$string['anonymous_help'] = 'Students see each other as animal aliases. Teachers still see real names. Once others have added something, this cannot be switched off any more until their contributions are deleted.';
 $string['autosaved'] = 'Automatic version';
 $string['background'] = 'Background';
 $string['background_dark'] = 'Dark';
@@ -69,7 +69,8 @@ $string['js_align_r'] = 'Align right';
 $string['js_align_right'] = 'Align right';
 $string['js_align_top'] = 'Align top';
 $string['js_anonymous'] = 'Anonymous mode';
-$string['js_anonymous_help'] = 'Students appear under animal aliases.';
+$string['js_anonymous_fixed'] = 'This stays on, because others have added something under an alias and everybody would see their names. To switch it off, delete their contributions on all pages of all groups, or reset the course.';
+$string['js_anonymous_help'] = 'Students appear under animal aliases. This cannot be switched off once others have added something.';
 $string['js_auto'] = 'Auto';
 $string['js_autosaved'] = 'Automatic version';
 $string['js_back'] = 'Back to the course';

@@ -68,7 +68,7 @@ class admin_action extends external_api {
             case 'settings':
                 $changes = json_decode($params['settings'], true);
                 $board = board::update_settings($access->board, is_array($changes) ? $changes : [], $now);
-                return ['set' => json_encode(board::settings_payload($board)), 'count' => 0];
+                return ['set' => json_encode(board::settings_payload($board, (int) $USER->id)), 'count' => 0];
             case 'reveal':
                 $revealed = board::reveal($access->board, $access->page($params['pageid'], true), $now);
                 break;
@@ -85,7 +85,7 @@ class admin_action extends external_api {
             default:
                 throw new \moodle_exception('invalidaction', 'mod_collabwhiteboard');
         }
-        return ['set' => json_encode(board::settings_payload($access->board)), 'count' => $revealed];
+        return ['set' => json_encode(board::settings_payload($access->board, (int) $USER->id)), 'count' => $revealed];
     }
 
     /**

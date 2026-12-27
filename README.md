@@ -78,8 +78,8 @@ access to Moodle.
 
 | What | How much (version 1.0.3) |
 | --- | --- |
-| Unit tests | 41 tests with 153 checks, on Moodle 5.3 with PostgreSQL and MariaDB |
-| Browser tests | 9 scenarios with 105 steps in Chrome, on Moodle 5.3 |
+| Unit tests | 44 tests with 168 checks, on Moodle 5.3 with PostgreSQL and MariaDB |
+| Browser tests | 10 scenarios with 127 steps in Chrome, on Moodle 5.3 |
 | Trial with learners | 12 and 300 learners in one course, with up to 1,794 items on a board |
 | At the same moment | 30 people with 90 new notes in about 1 second, five times, none lost |
 | Access | Services called as teacher, tutor of one group, tutor without a group, learner, outsider and visitor |
@@ -127,6 +127,8 @@ With separate groups, participants reach only the board of their own group. The 
 - Content is stored in the Moodle database and file storage. The plugin loads no external scripts, fonts or services.
 - The Privacy API is implemented for export and deletion, including comments, votes, images and saved versions.
 - Anonymous boards do not send names or user ids of other participants to learners.
+- Anonymous mode cannot be switched off while the board holds contributions of others. Deleting them on all pages, or a course
+  reset, frees the switch.
 - Course backups include boards, pages, items and images. Saved versions are not included.
 
 ## Known limitations

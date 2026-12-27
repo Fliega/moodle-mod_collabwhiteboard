@@ -584,7 +584,7 @@ class board {
                     'evmax' => $events['max'],
             'users' => (object) self::user_labels($fresh, array_keys($userids), $manage),
             'me' => self::public_id($fresh, $userid, $manage),
-            'set' => self::settings_payload($fresh),
+            'set' => self::settings_payload($fresh, $manage ? $userid : 0),
         ];
     }
 
@@ -592,14 +592,74 @@ class board {
      * The board settings every client needs on every poll.
      *
      * @param stdClass $board Board record.
+     * @param int $managerid The teacher asking, 0 for learners.
      * @return array
      */
-    public static function settings_payload(stdClass $board): array {
+    public static function settings_payload(stdClass $board, int $managerid = 0): array {
         return [
             'lk' => (int) $board->locked, 'em' => (int) $board->editmode, 'vo' => (int) $board->votingopen,
             'mv' => (int) $board->maxvotes, 'an' => (int) $board->anonymous, 'pn' => (int) $board->privatenotes,
             'bg' => $board->background,
+            'af' => $managerid && $board->anonymous && self::has_others((int) $board->id, $managerid) ? 1 : 0,
         ];
+    }
+
+    /**
+     * Whether a board holds something of somebody else. Then anonymous mode stays on, else everybody would see the names.
+     *
+     * @param int $boardid Board id.
+     * @param int $userid The teacher who wants to switch it off.
+     * @return bool
+     */
+    public static function has_others(int $boardid, int $userid): bool {
+        global $DB;
+        return $DB->record_exists_select(
+            'collabwhiteboard_el',
+            'boardid = :b AND userid <> :u AND userid <> 0 AND deleted = 0',
+            ['b' => $boardid, 'u' => $userid]
+        );
+    }
+
+    /**
+     * Switches anonymous mode off, unless the board holds something of somebody else.
+     *
+     * What others have deleted or what only exists in a version could come back later. It loses its author.
+     *
+     * @param int $boardid Board id.
+     * @param int $userid The teacher.
+     * @return bool Whether anonymous mode is off now.
+     */
+    public static function leave_anonymous(int $boardid, int $userid): bool {
+        global $DB;
+        return self::locked((object) ['id' => $boardid], function () use ($DB, $boardid, $userid): bool {
+            $board = $DB->get_record('collabwhiteboard', ['id' => $boardid], 'id, anonymous, rev', MUST_EXIST);
+            if (!$board->anonymous) {
+                return true;
+            }
+            if (self::has_others($boardid, $userid)) {
+                return false;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            $DB->delete_records('collabwhiteboard_el', ['boardid' => $boardid, 'deleted' => 1]);
+            foreach ($DB->get_fieldset_select('collabwhiteboard_snap', 'id', 'boardid = ?', [$boardid]) as $snapid) {
+                $data = json_decode($DB->get_field('collabwhiteboard_snap', 'data', ['id' => $snapid]));
+                if (!isset($data->els)) {
+                    continue;
+                }
+                foreach ($data->els as $item) {
+                    $author = (int) ($item->u ?? 0);
+                    if ($author && $author !== $userid) {
+                        $item->u = 0;
+                        $item->id = self::swap_voter($item->id, $author, self::pseudonym($board, $author));
+                    }
+                }
+                $DB->set_field('collabwhiteboard_snap', 'data', json_encode($data), ['id' => $snapid]);
+            }
+            // Browsers that miss the deletion markers load the board again.
+            $DB->update_record('collabwhiteboard', (object) ['id' => $boardid, 'anonymous' => 0, 'purgedrev' => $board->rev]);
+            $transaction->allow_commit();
+            return true;
+        });
     }
 
     /**
@@ -982,7 +1042,7 @@ class board {
     }
 
     /**
-     * Changes board settings. Only known settings with sane values are accepted.
+     * Changes board settings. Only known settings with sane values are accepted, and anonymous mode can be fixed.
      *
      * @param stdClass $board Board record.
      * @param array $changes Setting name => value.
@@ -990,7 +1050,7 @@ class board {
      * @return stdClass The updated board.
      */
     public static function update_settings(stdClass $board, array $changes, int $now): stdClass {
-        global $DB;
+        global $DB, $USER;
         $allowed = [
             'locked' => [0, 1], 'editmode' => [0, 1, 2], 'votingopen' => [0, 1], 'anonymous' => [0, 1], 'privatenotes' => [0, 1],
             'background' => ['dots', 'grid', 'lines', 'plain', 'dark'],
@@ -1009,6 +1069,9 @@ class board {
         }
         if (isset($changes['maxvotes']) && is_numeric($changes['maxvotes'])) {
             $update->maxvotes = max(1, min(50, (int) $changes['maxvotes']));
+        }
+        if (isset($update->anonymous) && !$update->anonymous && !self::leave_anonymous((int) $board->id, (int) $USER->id)) {
+            unset($update->anonymous);
         }
         $DB->update_record('collabwhiteboard', $update);
         return $DB->get_record('collabwhiteboard', ['id' => $board->id], '*', MUST_EXIST);
