@@ -99,8 +99,8 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    /* Below the fixed bar of Moodle with the links to the previous and next activity, which has 3. */
-    z-index: 2;
+    /* Below the fixed parts of Moodle: the button of the course index has 2 on phones, the bar at the foot of the page 3. */
+    z-index: 1;
 }
 
 .cwb-layer {

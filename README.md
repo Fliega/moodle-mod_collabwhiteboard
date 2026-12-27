@@ -79,7 +79,7 @@ access to Moodle.
 | What | How much (version 1.0.3) |
 | --- | --- |
 | Unit tests | 41 tests with 153 checks, on Moodle 5.3 with PostgreSQL and MariaDB |
-| Browser tests | 8 scenarios with 95 steps in Chrome, on Moodle 5.3 |
+| Browser tests | 9 scenarios with 105 steps in Chrome, on Moodle 5.3 |
 | Trial with learners | 12 and 300 learners in one course, with up to 1,794 items on a board |
 | At the same moment | 30 people with 90 new notes in about 1 second, five times, none lost |
 | Access | Services called as teacher, tutor of one group, tutor without a group, learner, outsider and visitor |

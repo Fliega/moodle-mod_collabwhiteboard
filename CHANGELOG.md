@@ -17,6 +17,7 @@
 - Names of pages and versions may contain "p<0.05" or "n<30". Before, such a name was refused.
 - When saving, restoring or deleting a version is refused, the reason is shown.
 - The board no longer covers the links *Previous* and *Next* of Moodle 5.3 at the foot of the page.
+- On phones, the tools of the board no longer cover the button that opens the course index.
 
 ## 1.0.2
 

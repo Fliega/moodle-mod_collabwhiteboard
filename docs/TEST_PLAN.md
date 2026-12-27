@@ -81,6 +81,9 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-25 A link `javascript:alert(1)` in an imported board file does not open.
 - [ ] TP-26 A comment and a reply show the name of the author. Nobody else can change them.
 - [ ] TP-27 Lay the board so that its lower edge is behind the bar with *Previous* and *Next*. Both links can be clicked.
+- [ ] TP-28 At 390 pixels, scroll until the tools are at the left edge of the window. The button for the course index lies above them
+  and opens the index. Menus, dialogs, the focus view and the full screen of the board still lie above the page. (Browser test for
+  the button)
 
 ## Pages and versions
 

@@ -28,3 +28,11 @@ Feature: Teachers add a whiteboard and students open it
   Scenario: A teacher sees the board tools
     When I am on the "Ideen sammeln" "collabwhiteboard activity" page logged in as teacher1
     Then "[data-region='cwb-root']" "css_element" should exist
+
+  Scenario: The tools leave the button of the course index free on a phone
+    Given I log in as "student1"
+    And I change window size to "390x844"
+    And I am on the "Ideen sammeln" "collabwhiteboard activity" page
+    And the whiteboard is ready
+    When I click on "Open course index" "button"
+    Then "Close course index" "button" should be visible
