@@ -10,47 +10,22 @@ Online whiteboard activity for Moodle 5.0 to 5.3: a class or group works on one 
 
 ## Description
 
-Ask thirty people for ideas and four will speak. The others agree with the first answer, or were still thinking when it came.
+`Activity` `mod/collabwhiteboard`
 
-With a board on the wall you would hand out sticky notes. This activity does the same inside a Moodle course. A teacher adds it like a forum or a quiz, everybody opens it in the browser, and the whole class or group writes on the same board. In the activity list it is called Collab Whiteboard.
+Ask thirty people for ideas and four will speak. On this board everybody writes a note. Collab Whiteboard is a Moodle activity for a class or a group, without another plugin and without an account elsewhere.
 
-**Twenty minutes with the question "Why do bridges fall down?"**
+**Highlights**
 
-Before the lesson you turn on private sticky notes. In the lesson you write the question in the middle and start the timer with five minutes. Everybody writes. Students see their own notes, not those of the others, so nobody can lean on the quickest person in the room. You can already read them.
+- **Sticky notes and drawing**: text, shapes, arrows, pictures and a pen on one board
+- **Private notes**: students write alone first, then you reveal all notes at once
+- **Voting**: everybody has a few votes, and the best ideas rise
+- **Timer**: five minutes for ideas, visible for everybody
+- **14 templates**: mind map, SWOT, Kanban, pros and cons and more
+- **Anonymous mode**: students see animals in place of names; teachers still see who wrote what
+- **Groups**: a board for each group
+- **Versions and export**: go back to a saved state, or take the board along as a PDF
 
-When the time is up, you reveal the notes. Thirty people with two or three ideas each have filled the board. Now the talking begins: you push similar notes together, put a frame around "material" and another around "wind", and draw an arrow or two.
-
-Then open the voting. Everybody has five votes, or as many as you choose. The two topics with the most votes are where you continue. At the end, save a version or export the page as a PDF.
-
-If you do not want to start with an empty page, there are 14 templates, among them SWOT, Kanban, mind map and pros and cons.
-
-**When names get in the way**
-
-In anonymous mode students appear to each other as animals. You still see who wrote what, and you should tell them so. Decide this before the lesson: once somebody else has added something, the mode stays on until those contributions are deleted. Otherwise a click would show all the names.
-
-**Groups**
-
-Each group can have a board of its own. With separate groups, students cannot open the board of another one.
-
-**A question from the server room**
-
-The board does not hold a permanent connection open. Each browser asks Moodle every 1.5 seconds what is new. You notice this as a short delay, and the server notices it as about 20 requests per second for a board with 30 people. If that is too much, raise the interval to 3 seconds in the settings.
-
-I tried it with 30 people adding 90 notes within about a second, five times, and no note was lost. More people at the very same moment, Safari, and tablets with a pen are still to be tried.
-
-**Better to know beforehand**
-
-- There is no grade. Moodle can mark the activity as done after a certain number of items.
-- If two people change the same note at the same moment, one change is lost.
-- Course backups contain the board, but not the saved versions.
-
-**Where the notes are kept**
-
-In the database and files of your Moodle, with the name of the author. No fonts or scripts come from other servers, and nothing is sent to one. Export and deletion for a single person cover notes, comments, votes, pictures and also the saved versions.
-
-**From the ZIP to the first board**
-
-It runs on its own, without another plugin or an extra server. Moodle 4.5 is too old for it. After the installation, look at Site administration > Plugins > Activity modules > Collab Whiteboard, where the interval and the largest picture size are set. Then turn editing on in a course and add the activity. Students can draw and export from the start; reading hidden notes and restoring versions is for teachers.
+*Limits: Tried with 30 people at the same moment, not with more. Course backups leave out saved versions. Not yet tried in Safari or with a pen on a tablet.*
 
 ## Pictures
 
