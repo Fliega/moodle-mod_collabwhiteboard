@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -10,52 +10,58 @@ Online whiteboard activity for Moodle 5.0 to 5.3: a class or group works on one 
 
 ## Description
 
-When a class collects ideas together, the board is often on another website. Students need an account there, their contributions sit with a third party, and the result is not part of the course. This activity puts the board into the course itself, next to the other activities and with the same groups and roles.
+Ask thirty people for ideas and four will speak. The others agree with the first answer, or were still thinking when it came.
 
-### A lesson with the board
+With a board on the wall you would hand out sticky notes. This activity does the same inside a Moodle course. A teacher adds it like a forum or a quiz, everybody opens it in the browser, and the whole class or group writes on the same board. In the activity list it is called Collab Whiteboard.
 
-1. Open one of 14 templates, such as brainstorm, Kanban, SWOT, KWL, retrospective or flowchart, or start on an empty page.
-2. Turn on private sticky notes and start the timer. Everybody writes, and students do not see the notes of the others.
-3. Reveal the private notes. They appear for the whole class at once.
-4. Group related notes in frames, then open voting. You set how many votes each person has.
-5. Save a version with a name and export the page as a PDF for the course.
+**Twenty minutes with the question "Why do bridges fall down?"**
 
-### Working on the canvas
+Before the lesson you turn on private sticky notes. In the lesson you write the question in the middle and start the timer with five minutes. Everybody writes. Students see their own notes, not those of the others, so nobody can lean on the quickest person in the room. You can already read them.
 
-- Sticky notes, text, shapes, frames, pen and marker, images, links and emoji stamps
-- Connectors that stay attached when a shape is moved, and handles that add the next note of a mind map
-- Several pages on one board, with a minimap, zoom and touch support
-- Cursors with names, a laser pointer, raised hands, and comments with replies
-- Following another person, or presenting your own view to everyone on the board
-- Export as PNG, SVG, PDF or a board file that can be imported into another board
+When the time is up, you reveal the notes. Thirty people with two or three ideas each have filled the board. Now the talking begins: you push similar notes together, put a frame around "material" and another around "wind", and draw an arrow or two.
 
-### What teachers control
+Then open the voting. Everybody has five votes, or as many as you choose. The two topics with the most votes are where you continue. At the end, save a version or export the page as a PDF.
 
-Each board has an edit mode: everyone can edit everything, people edit their own items only, or view only with comments and votes. In anonymous mode, students see each other under animal aliases, while teachers still see the names. Teachers can lock items, clear a page and restore an earlier version. The site also saves versions automatically while a board is in use.
+If you do not want to start with an empty page, there are 14 templates, among them SWOT, Kanban, mind map and pros and cons.
 
-Activity completion can depend on the number of items a student has added. In an activity with groups, each group has a board of its own. With separate groups, students reach only the board of their group, and the server checks this on every request.
+**When names get in the way**
 
-### Default permissions
+In anonymous mode students appear to each other as animals. You still see who wrote what, and you should tell them so. Decide this before the lesson: once somebody else has added something, the mode stays on until those contributions are deleted. Otherwise a click would show all the names.
 
-Students can view, draw and export. Editing and non-editing teachers can also manage a board, which includes reading private notes before they are revealed. Guests can only look. Adding the activity to a course is reserved for editing teachers and managers.
+**Groups**
 
-### Where the data is kept
+Each group can have a board of its own. With separate groups, students cannot open the board of another one.
 
-Board items, comments, votes, pictures and saved versions are stored in the database and file storage of your Moodle site, together with the user id of the author. The plugin loads no scripts or fonts from other servers and sends nothing to a service. It implements the Moodle Privacy API, so the contributions of a person can be exported or deleted for a GDPR request, including those in saved versions.
+**A question from the server room**
 
-### Installing it
+The board does not hold a permanent connection open. Each browser asks Moodle every 1.5 seconds what is new. You notice this as a short delay, and the server notices it as about 20 requests per second for a board with 30 people. If that is too much, raise the interval to 3 seconds in the settings.
 
-1. Install the plugin under Site administration > Plugins > Install plugins and complete the upgrade.
-2. Check the refresh interval and the picture size limit under Site administration > Plugins > Activity modules > Collab Whiteboard.
-3. In a course, turn editing on, add the activity Collab Whiteboard and choose who can edit.
+I tried it with 30 people adding 90 notes within about a second, five times, and no note was lost. More people at the very same moment, Safari, and tablets with a pen are still to be tried.
 
-### Limits you should know
+**Better to know beforehand**
 
-- Changes are fetched at an interval, by default every 1.5 seconds. They do not appear instantly.
-- Thirty people on one board cause about 20 requests per second at that setting. A longer interval lowers the load.
-- If two people change the same item at the same moment, one change is kept.
-- The board has no grade.
-- Course backups contain boards and pictures, but no saved versions.
+- There is no grade. Moodle can mark the activity as done after a certain number of items.
+- If two people change the same note at the same moment, one change is lost.
+- Course backups contain the board, but not the saved versions.
+
+**Where the notes are kept**
+
+In the database and files of your Moodle, with the name of the author. No fonts or scripts come from other servers, and nothing is sent to one. Export and deletion for a single person cover notes, comments, votes, pictures and also the saved versions.
+
+**From the ZIP to the first board**
+
+It runs on its own, without another plugin or an extra server. Moodle 4.5 is too old for it. After the installation, look at Site administration > Plugins > Activity modules > Collab Whiteboard, where the interval and the largest picture size are set. Then turn editing on in a course and add the activity. Students can draw and export from the start; reading hidden notes and restoring versions is for teachers.
+
+## Pictures
+
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Collab Whiteboard. Around the question why bridges fall down, Jonas, Lena and Aylin have put notes: wind and resonance, too much load, rust, bad inspection with three votes, and a drawing of a cracked bridge.
+2. A shared board in Moodle with the question How do we make our campus greener? Twelve sticky notes in three frames, each with the name of its author, coloured dots for the votes, and the named cursors of three people working at the same time.
+3. A second page of the same board: the class drew the carbon cycle with shapes, arrows and notes, and circled one note with the pen.
+4. A comment thread on the note about solar panels: the teacher asks a question, two learners answer, and there is a field for a reply.
+5. The dialog with 14 templates, among them brainstorm, mind map, KWL chart, timeline, SWOT analysis and icebreaker.
+6. The version history next to the board, with two saved versions, First ideas and Before the vote, each with a Restore button.
 
 ## Tags
 
