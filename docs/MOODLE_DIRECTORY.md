@@ -10,7 +10,7 @@ Online whiteboard activity for Moodle 5.0 to 5.3: a class or group works on one 
 
 ## Description
 
-`Activity` `mod/collabwhiteboard`
+`Activity [mod/collabwhiteboard]`
 
 Ask thirty people for ideas and four will speak. On this board everybody writes a note. Collab Whiteboard is a Moodle activity for a class or a group, without another plugin and without an account elsewhere.
 
