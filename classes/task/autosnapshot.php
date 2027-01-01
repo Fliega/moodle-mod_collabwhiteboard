@@ -22,7 +22,7 @@ use mod_collabwhiteboard\local\board;
  * Saves an automatic version of every page that changed in the last hour.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -40,7 +40,11 @@ class autosnapshot extends \core\task\scheduled_task {
      * Runs the task.
      */
     public function execute() {
-        $count = board::autosnapshot(time());
+        // After a break of cron, everything since the last run counts.
+        $now = time();
+        $last = (int) $this->get_last_run_time();
+        $window = $last ? max(3700, min(WEEKSECS, $now - $last + 100)) : 3700;
+        $count = board::autosnapshot($now, $window);
         mtrace("Collab Whiteboard: saved $count automatic versions");
     }
 }

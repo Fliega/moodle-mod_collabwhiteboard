@@ -22,7 +22,7 @@ use mod_collabwhiteboard\local\board;
  * Removes pictures that no page and no saved version uses any more.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

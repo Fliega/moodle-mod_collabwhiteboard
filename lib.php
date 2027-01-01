@@ -18,7 +18,7 @@
  * Library of functions for Collab Whiteboard.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -62,8 +62,10 @@ function collabwhiteboard_prepare($data) {
     $data->maxvotes = !empty($data->maxvotes) ? max(1, min(50, (int) $data->maxvotes)) : 5;
     $data->anonymous = !empty($data->anonymous) ? 1 : 0;
     $data->privatenotes = !empty($data->privatenotes) ? 1 : 0;
-    $data->completionelements = !empty($data->completionelementsenabled) && !empty($data->completionelements) ?
-        (int) $data->completionelements : 0;
+    if (isset($data->completionelementsenabled) || !empty($data->completionunlocked) || empty($data->instance)) {
+        $data->completionelements = !empty($data->completionelementsenabled) && !empty($data->completionelements) ?
+            max(0, (int) $data->completionelements) : 0;
+    }
     return $data;
 }
 
@@ -221,8 +223,7 @@ function collabwhiteboard_reset_userdata($data) {
             ) {
                 $DB->delete_records($table, ['boardid' => $board->id]);
             }
-            $DB->set_field('collabwhiteboard', 'rev', 0, ['id' => $board->id]);
-            $DB->set_field('collabwhiteboard', 'purgedrev', 0, ['id' => $board->id]);
+            \mod_collabwhiteboard\local\board::reload_everywhere((int) $board->id);
             $cm = get_coursemodule_from_instance('collabwhiteboard', $board->id, $data->courseid);
             if ($cm) {
                 get_file_storage()->delete_area_files(context_module::instance($cm->id)->id, 'mod_collabwhiteboard', 'media');

@@ -33,6 +33,13 @@ vendor/bin/phpunit --testsuite mod_collabwhiteboard_testsuite
 php admin/tool/behat/cli/run.php --tags=@mod_collabwhiteboard
 ```
 
+The tests for the JavaScript in `amd/src` need neither Moodle nor a browser, only Node.js 22.15 or later. From the folder of the
+plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) lists the cases to try by hand and the script that creates a course for them.
 
 ## License

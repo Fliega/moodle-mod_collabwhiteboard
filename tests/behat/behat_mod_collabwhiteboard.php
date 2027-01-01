@@ -19,6 +19,7 @@
 require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 
 use Behat\Mink\Exception\ExpectationException;
+use mod_collabwhiteboard\local\board;
 
 /**
  * Steps for Behat scenarios. The board is a canvas, so most of them work with the board object of the page.
@@ -177,6 +178,113 @@ class behat_mod_collabwhiteboard extends behat_base {
         $id = $DB->get_field('collabwhiteboard', 'id', ['name' => $name], MUST_EXIST);
         $DB->delete_records('collabwhiteboard_el', ['boardid' => $id]);
         $DB->set_field('collabwhiteboard', 'maxelements', $count, ['id' => $id]);
+    }
+
+    /**
+     * Writes a text into a new note, as somebody types it.
+     *
+     * @When /^I write "(?P<text>[^"]*)" on a new note of the whiteboard$/
+     * @param string $text
+     */
+    public function i_write_on_a_new_note(string $text): void {
+        $text = json_encode($text);
+        $this->execute_script("(function() {
+            var board = window.cwbBoard;
+            board.ui.edit(board.doc.create('sticky', {x: 400, y: 400, w: 150, h: 150, tx: ''}));
+            var field = board.ui.editor.ta;
+            field.value = {$text};
+            field.dispatchEvent(new Event('input', {bubbles: true}));
+        })()");
+    }
+
+    /**
+     * Checks that a text is on the open page, or is just being written.
+     *
+     * @Then /^the whiteboard should show the text "(?P<text>[^"]*)"$/
+     * @param string $text
+     */
+    public function the_whiteboard_should_show(string $text): void {
+        $text = json_encode($text);
+        $this->wait_until("window.cwbBoard.doc.loaded && (window.cwbBoard.doc.list().some(function(item) {
+            return item.d.tx === {$text};
+        }) || (window.cwbBoard.ui.editor || {ta: {}}).ta.value === {$text})", 'The text is missing');
+    }
+
+    /**
+     * Ends the login of a person on the server while the board stays open, as after a long break.
+     *
+     * @When /^the login of "(?P<username>[^"]*)" ends beside the whiteboard$/
+     * @param string $username
+     */
+    public function the_login_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
+    }
+
+    /**
+     * Logs a person in without touching the open board, as in a second tab.
+     *
+     * @When /^"(?P<username>[^"]*)" logs in again in another tab beside the whiteboard$/
+     * @param string $username
+     */
+    public function logs_in_beside(string $username): void {
+        $name = json_encode(rawurlencode($username));
+        $this->execute_script(<<<JS
+            const request = new XMLHttpRequest();
+            const address = M.cfg.wwwroot + '/login/index.php';
+            request.open('GET', address, false);
+            request.send();
+            const token = /name="logintoken" value="(\\w+)"/.exec(request.responseText)[1];
+            request.open('POST', address, false);
+            request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+            request.send('logintoken=' + token + '&username=' + {$name} + '&password=' + {$name});
+            JS);
+    }
+
+    /**
+     * Deletes a page or all items, as another person does at the same time.
+     *
+     * @When /^somebody deletes (?P<what>the page "[^"]*"|all items) of the board "(?P<name>[^"]*)"$/
+     * @param string $what
+     * @param string $name
+     */
+    public function somebody_deletes(string $what, string $name): void {
+        global $DB;
+        $board = $DB->get_record('collabwhiteboard', ['name' => $name], '*', MUST_EXIST);
+        $pages = board::get_pages($board, 0, time());
+        if ($what === 'all items') {
+            board::clear_page($board, reset($pages), (int) get_admin()->id, time());
+            return;
+        }
+        foreach ($pages as $page) {
+            if ($what === 'the page "' . $page->title . '"') {
+                board::delete_page($board, $page);
+                return;
+            }
+        }
+        throw new ExpectationException('There is no such page', $this->getSession());
+    }
+
+    /**
+     * Resets the boards of a course.
+     *
+     * @When /^the boards of the course "(?P<shortname>[^"]*)" are reset$/
+     * @param string $shortname
+     */
+    public function the_boards_are_reset(string $shortname): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/collabwhiteboard/lib.php');
+        collabwhiteboard_reset_userdata((object) ['courseid' => $this->get_course_id($shortname), 'reset_collabwhiteboard' => 1]);
+    }
+
+    /**
+     * Clicks a button twice, faster than the answer of the server.
+     *
+     * @When /^I click twice on "(?P<label>[^"]*)" in the whiteboard$/
+     * @param string $label
+     */
+    public function i_click_twice(string $label): void {
+        $button = $this->find_button($label);
+        $this->execute_js_on_node($button, '{{ELEMENT}}.click(); {{ELEMENT}}.click();');
     }
 
     /**

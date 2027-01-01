@@ -17,7 +17,7 @@
  * The document model of one page: elements, local changes waiting to be sent, undo history and derived data.
  *
  * @module     mod_collabwhiteboard/store
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,13 +29,24 @@ const nonce = () => 1 + Math.floor(Math.random() * 2147483000);
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 /**
+ * The data of an element. Lines and strokes always get a list of points, even if it is empty.
+ *
+ * @param {Object} r Raw row.
+ * @returns {Object}
+ */
+const wireData = (r) => {
+    const d = (r.d && !Array.isArray(r.d)) ? r.d : {};
+    return ['line', 'pen'].includes(r.t) && !Array.isArray(d.pts) ? Object.assign({}, d, {pts: []}) : d;
+};
+
+/**
  * Normalises a row that came from the server.
  *
  * @param {Object} r Raw row.
  * @returns {Object}
  */
 export const fromWire = (r) => ({
-    id: r.id, t: r.t, d: (r.d && !Array.isArray(r.d)) ? r.d : {}, z: r.z || 0, u: r.u || 0, v: r.v || 0, n: r.n || 0,
+    id: r.id, t: r.t, d: wireData(r), z: r.z || 0, u: r.u || 0, v: r.v || 0, n: r.n || 0,
     x: r.x ? 1 : 0, p: r.p ? 1 : 0, l: r.l ? 1 : 0,
 });
 
@@ -67,7 +78,7 @@ export class Doc {
     /**
      * Subscribes to changes.
      *
-     * @param {function(Object)} fn Called with {ids, remote}.
+     * @param {function(Object)} fn Called with {ids, remote, refused}.
      * @returns {function()} Unsubscribe.
      */
     on(fn) {
@@ -75,10 +86,10 @@ export class Doc {
         return () => this.listeners.delete(fn);
     }
 
-    emit(ids, remote) {
+    emit(ids, remote, refused = false) {
         this._order = null;
         this._derived = null;
-        this.listeners.forEach((fn) => fn({ids, remote}));
+        this.listeners.forEach((fn) => fn({ids, remote, refused}));
     }
 
     get(id) {
@@ -263,10 +274,13 @@ export class Doc {
      * @param {string} id Element id.
      * @param {Object} next Fields of the new row (t, d, z, x, l, p).
      * @param {boolean} silent Do not notify.
-     * @returns {Object}
+     * @returns {Object|null} The row, null when somebody else has removed the element in the meantime.
      */
     write(id, next, silent = false) {
         const old = this.els.get(id);
+        if (!next.t && (!old || (old.x && !next.x))) {
+            return null;
+        }
         const before = this.snapshot(old);
         const row = {
             id, t: next.t ?? old.t, d: next.d ?? old.d, z: next.z ?? old.z, u: old ? old.u : this.me,
@@ -394,15 +408,14 @@ export class Doc {
      * Applies rows from the server.
      *
      * @param {Object[]} rows Wire rows.
-     * @param {boolean} full True to forget everything first.
+     * @param {boolean} full True to forget everything first. Unsent changes stay.
      * @returns {string[]} Ids that changed.
      */
     applyServer(rows, full = false) {
         const changed = [];
         if (full) {
-            this.els.clear();
+            this.els = new Map(this.pending);
             this.server.clear();
-            this.pending.clear();
         }
         for (const wire of rows) {
             const r = fromWire(wire);
@@ -470,6 +483,6 @@ export class Doc {
         } else {
             this.els.delete(id);
         }
-        this.emit([id], true);
+        this.emit([id], true, true);
     }
 }

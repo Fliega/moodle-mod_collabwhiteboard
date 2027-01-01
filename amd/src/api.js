@@ -17,17 +17,18 @@
  * Thin wrappers around the web service calls of the board.
  *
  * @module     mod_collabwhiteboard/api
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
+import {request} from 'mod_collabwhiteboard/request';
 
 // Milliseconds after which the regular request counts as failed. The next one waits for it, so it must not hang forever.
 const SYNC_TIMEOUT = 30000;
+const LONG_TIMEOUT = 120000;
 
-const call = (methodname, args, timeout = 0) => Ajax.call([{methodname, args}], true, true, false, timeout)[0];
+const call = (methodname, args, timeout = LONG_TIMEOUT) => request(methodname, args, timeout);
 
 export const sync = (args) => call('mod_collabwhiteboard_sync', args, SYNC_TIMEOUT).then((r) => JSON.parse(r.json));
 

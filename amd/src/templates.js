@@ -17,7 +17,7 @@
  * Starter templates. Each one builds a list of elements around a point.
  *
  * @module     mod_collabwhiteboard/templates
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -59,14 +59,15 @@ plugins*, then add *Collab Whiteboard* to a course. The plugin contains no third
 
 <br>
 
-| What | How much (version 1.1.0) |
+| What | How much (version 1.1.1; rows marked * are from 1.1.0) |
 |---|---|
-| Unit tests | 44 tests with 168 checks, Moodle 5.3 on PostgreSQL and MariaDB |
-| Browser tests | 11 scenarios with 141 steps in Chrome and in Firefox, Moodle 5.3 |
+| Unit tests | 60 tests with 268 checks, Moodle 5.3 on PostgreSQL and MariaDB |
+| Browser tests | 18 scenarios with 270 steps in Chrome, Moodle 5.3; in Firefox with version 1.1.0 |
+| JavaScript tests | 47 tests in Node.js 22, among them an ended login, outages and deleted pages |
 | Trial (1.0.3) | 12 and 300 learners in one course, up to 1,794 items on a board |
-| At the same moment | 30 people with 90 new notes in about one second, five times |
-| Access | called as teacher, tutor of one group, tutor without a group, learner, outsider and visitor |
-| Failures | ended session, no network, no answer, and a server that takes 7 seconds for each answer |
+| At the same moment * | 30 people with 90 new notes in about one second, five times |
+| Access * | called as teacher, tutor of one group, tutor without a group, learner, outsider and visitor |
+| Failures * | ended session, no network, no answer, and a server that takes 7 seconds for each answer |
 
 Not tested: Safari, real tablets with a pen, a screen reader, MySQL, and more than 30 people at the same moment. The
 [test plan](docs/TEST_PLAN.md) has the cases and the test data for your own trial.

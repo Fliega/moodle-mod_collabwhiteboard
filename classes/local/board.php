@@ -25,13 +25,15 @@ use stdClass;
  * and ask for everything newer, so a poll costs one indexed range query however large the board is.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class board {
-    /** @var int Most rows returned by one poll. */
+    /** @var int Most rows returned by one poll, unless one revision holds more. */
     public const PAGE_LIMIT = 1500;
+    /** @var int Bytes after which a poll leaves the rest to the next one. */
+    public const BYTE_LIMIT = 4000000;
     /** @var int Seconds after which a person who stopped polling disappears from the board. */
     public const PRESENCE_TTL = 8;
     /** @var int Most pages one group may have. */
@@ -98,20 +100,22 @@ class board {
      */
     public static function add_page(stdClass $board, int $groupid, string $title, int $now): stdClass {
         global $DB;
-        $count = $DB->count_records('collabwhiteboard_page', ['boardid' => $board->id, 'groupid' => $groupid]);
-        if ($count >= self::MAX_PAGES) {
-            throw new \moodle_exception('toomanypages', 'mod_collabwhiteboard', '', self::MAX_PAGES);
-        }
-        $last = $DB->get_field_sql(
-            'SELECT MAX(sortorder) FROM {collabwhiteboard_page} WHERE boardid = :b AND groupid = :g',
-            ['b' => $board->id, 'g' => $groupid]
-        );
-        $title = trim($title) === '' ? get_string('defaultpage', 'mod_collabwhiteboard', $count + 1) : self::short($title, 100);
-        $id = $DB->insert_record('collabwhiteboard_page', (object) [
-            'boardid' => $board->id, 'groupid' => $groupid, 'title' => $title, 'sortorder' => (int) $last + 1,
-                    'timecreated' => $now,
-        ]);
-        return $DB->get_record('collabwhiteboard_page', ['id' => $id], '*', MUST_EXIST);
+        return self::locked($board, function () use ($DB, $board, $groupid, $title, $now): stdClass {
+            $count = $DB->count_records('collabwhiteboard_page', ['boardid' => $board->id, 'groupid' => $groupid]);
+            if ($count >= self::MAX_PAGES) {
+                throw new \moodle_exception('toomanypages', 'mod_collabwhiteboard', '', self::MAX_PAGES);
+            }
+            $last = $DB->get_field_sql(
+                'SELECT MAX(sortorder) FROM {collabwhiteboard_page} WHERE boardid = :b AND groupid = :g',
+                ['b' => $board->id, 'g' => $groupid]
+            );
+            $title = self::short($title, 100);
+            $id = $DB->insert_record('collabwhiteboard_page', (object) [
+                'boardid' => $board->id, 'groupid' => $groupid, 'sortorder' => (int) $last + 1, 'timecreated' => $now,
+                'title' => $title === '' ? get_string('defaultpage', 'mod_collabwhiteboard', $count + 1) : $title,
+            ]);
+            return $DB->get_record('collabwhiteboard_page', ['id' => $id], '*', MUST_EXIST);
+        });
     }
 
     /**
@@ -432,8 +436,50 @@ class board {
         if ($row !== null && !$row->deleted) {
             return true;
         }
-        return $DB->count_records('collabwhiteboard_el', ['pageid' => $page->id, 'userid' => $userid, 'type' => 'vote',
-            'deleted' => 0]) < (int) $board->maxvotes;
+        return self::count_votes($page, $userid) < (int) $board->maxvotes;
+    }
+
+    /**
+     * Counts the votes of a person on items that still exist. Nobody can take back a vote on an item that is gone.
+     *
+     * @param stdClass $page The page.
+     * @param int $userid The voter.
+     * @return int
+     */
+    protected static function count_votes(stdClass $page, int $userid): int {
+        global $DB;
+        $votes = $DB->get_fieldset(
+            'collabwhiteboard_el',
+            'data',
+            ['pageid' => $page->id, 'userid' => $userid, 'type' => 'vote', 'deleted' => 0]
+        );
+        $targets = array_filter(array_map(static fn(string $data): string => json_decode($data, true)['ta'] ?? '', $votes));
+        if (!$targets) {
+            return 0;
+        }
+        $count = 0;
+        foreach (array_chunk($targets, 1000) as $chunk) {
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 't');
+            $count += $DB->count_records_select(
+                'collabwhiteboard_el',
+                "pageid = :p AND deleted = 0 AND elid $insql",
+                ['p' => $page->id] + $params
+            );
+        }
+        return $count;
+    }
+
+    /**
+     * Makes every open browser load the board again, after items were removed for good.
+     *
+     * @param int $boardid Board id.
+     */
+    public static function reload_everywhere(int $boardid): void {
+        global $DB;
+        self::locked((object) ['id' => $boardid], function () use ($DB, $boardid): void {
+            $rev = (int) $DB->get_field('collabwhiteboard', 'rev', ['id' => $boardid], MUST_EXIST) + 1;
+            $DB->update_record('collabwhiteboard', (object) ['id' => $boardid, 'rev' => $rev, 'purgedrev' => $rev]);
+        });
     }
 
     /**
@@ -457,24 +503,44 @@ class board {
             $where .= ' AND (priv = 0 OR userid = :uid)';
             $params['uid'] = $userid;
         }
-        $rows = array_values($DB->get_records_select(
+        $sizes = $DB->get_records_select(
             'collabwhiteboard_el',
             $where,
             $params,
             'rev ASC, id ASC',
-            'id, elid, type, data, z, userid, ver, nonce, rev, deleted, priv, locked',
+            'id, rev, ' . $DB->sql_length('data') . ' AS size',
             0,
             self::PAGE_LIMIT + 1
-        ));
-        $more = count($rows) > self::PAGE_LIMIT;
-        if ($more) {
-            $rows = array_slice($rows, 0, self::PAGE_LIMIT);
-            $last = (int) end($rows)->rev;
-            $next = $last - 1 > $since ? $last - 1 : $last;
-        } else {
-            $next = $maxrev;
+        );
+        if (!$sizes) {
+            return ['rows' => [], 'more' => false, 'next' => $maxrev];
         }
-        return ['rows' => $rows, 'more' => $more, 'next' => $next];
+        // The browser asks for the next part by revision, so a part always ends with a whole one.
+        $cut = count($sizes) > self::PAGE_LIMIT;
+        $bytes = 0;
+        $whole = 0;
+        $current = 0;
+        foreach ($sizes as $row) {
+            if ((int) $row->rev !== $current) {
+                $whole = $current;
+                $current = (int) $row->rev;
+                if ($whole && $bytes > self::BYTE_LIMIT) {
+                    $cut = true;
+                    break;
+                }
+            }
+            $bytes += (int) $row->size;
+        }
+        $next = $cut ? ($whole ?: $current) : $maxrev;
+        $params['maxrev'] = $next;
+        $rows = $DB->get_records_select(
+            'collabwhiteboard_el',
+            $where,
+            $params,
+            'rev ASC, id ASC',
+            'id, elid, type, data, z, userid, ver, nonce, rev, deleted, priv, locked'
+        );
+        return ['rows' => array_values($rows), 'more' => $next < $maxrev, 'next' => $next];
     }
 
     /**

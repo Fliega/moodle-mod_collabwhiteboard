@@ -27,7 +27,7 @@ use mod_collabwhiteboard\local\board;
  * Teacher actions: lock the board, change who may edit, reveal private notes, clear a page, run a vote.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

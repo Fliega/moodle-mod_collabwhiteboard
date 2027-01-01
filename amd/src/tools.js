@@ -17,7 +17,7 @@
  * Pointer and keyboard interaction: selecting, moving, resizing, drawing, erasing, panning and zooming.
  *
  * @module     mod_collabwhiteboard/tools
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -368,6 +368,7 @@ export class Tools {
             return;
         }
         if (tool === 'text') {
+            doc.begin();
             this.drag = {kind: 'draw', tool, x0: wx, y0: wy, x1: wx, y1: wy};
             return;
         }
@@ -517,7 +518,12 @@ export class Tools {
         this.drag = null;
         this.R.state.marquee = null;
         this.R.state.ghost = null;
+        this.R.state.bindTarget = null;
         this.R.state.guides = [];
+        if (this.doc && this.doc.els.delete('ghost')) {
+            // The preview of a connector lies among the items while it is drawn.
+            this.doc._order = null;
+        }
     }
 
     dbl(e) {
@@ -530,7 +536,9 @@ export class Tools {
         const hit = this.pick(wx, wy);
         if (!hit) {
             if (B.canCreate('text')) {
+                this.doc.begin();
                 const row = this.doc.create('text', {x: wx, y: wy, tx: '', fs: B.style.fs, st: B.style.st, ff: B.style.ff});
+                this.doc.end();
                 this.select([row.id]);
                 B.afterCreate(row, true);
             }

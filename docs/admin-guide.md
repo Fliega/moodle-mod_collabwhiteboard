@@ -70,7 +70,9 @@ Boards, pages, items and pictures go into the course backup, with or without use
 
 ## Troubleshooting
 
-**The board says it is offline.** The browser could not reach `lib/ajax/service.php`. Check the network and that the session is still valid. The board keeps your changes and sends them when it reconnects.
+**The board says it is offline.** The browser could not reach `lib/ajax/service.php`. Check the network. The board keeps your changes and sends them when it reconnects.
+
+**The board says you are no longer logged in.** Leave the board open, log in again in another tab and come back. The board then sends what you added in the meantime. This works only for the same person.
 
 **Changes appear with a delay.** Look at the refresh interval, and at server response times for the sync call. Something slow, such as a heavy plugin hooking every request, shows up here first.
 
