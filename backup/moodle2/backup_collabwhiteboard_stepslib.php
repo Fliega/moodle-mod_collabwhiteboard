@@ -18,7 +18,7 @@
  * Backup structure.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -27,7 +27,7 @@
  * Describes what goes into a backup.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

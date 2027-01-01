@@ -17,6 +17,7 @@
 namespace mod_collabwhiteboard\backup;
 
 use mod_collabwhiteboard\local\board;
+use mod_collabwhiteboard\local\rules;
 
 /**
  * Tests for backup and restore.
@@ -152,5 +153,31 @@ final class restore_test extends \advanced_testcase {
         $this->assertStringNotContainsString('javascript', implode('', array_column($items, 'data')));
         $this->assertStringContainsString('https://example.org/', $items['good']->data);
         $this->assertEquals($student->id, $items['v' . $student->id . '_good']->userid);
+    }
+    /**
+     * A large board comes back in several revisions, so that a browser can load it in parts.
+     */
+    public function test_large_board_has_several_revisions(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $instance = $this->getDataGenerator()->create_module('collabwhiteboard', ['course' => $course->id]);
+        $board = $DB->get_record('collabwhiteboard', ['id' => $instance->id], '*', MUST_EXIST);
+        $pages = board::get_pages($board, 0, time());
+        $rows = [];
+        for ($i = 0; $i < rules::MAX_OPS * 2 + 10; $i++) {
+            $rows[] = ['boardid' => $board->id, 'pageid' => reset($pages)->id, 'elid' => "n$i", 'type' => 'sticky', 'z' => $i,
+                'data' => json_encode(['x' => $i, 'y' => 1, 'tx' => "p<0.05 & note $i"]), 'userid' => $USER->id, 'ver' => 1,
+                'nonce' => 1, 'rev' => 7, 'deleted' => 0, 'priv' => 0, 'locked' => 0, 'timecreated' => 1, 'timemodified' => 1];
+        }
+        $DB->insert_records('collabwhiteboard_el', $rows);
+
+        $copy = $this->copy($course, true);
+        $sql = 'SELECT rev, COUNT(*) AS items FROM {collabwhiteboard_el} WHERE boardid = ? GROUP BY rev ORDER BY rev';
+        $this->assertEquals([1 => rules::MAX_OPS, 2 => rules::MAX_OPS, 3 => 10], $DB->get_records_sql_menu($sql, [$copy->id]));
+        $this->assertEquals(3, $copy->rev);
+        $last = json_decode($DB->get_field('collabwhiteboard_el', 'data', ['boardid' => $copy->id, 'elid' => 'n9']));
+        $this->assertSame('p<0.05 & note 9', $last->tx);
     }
 }

@@ -22,7 +22,7 @@ use stdClass;
  * Loads a board for a web service call and works out what the current user may do with it.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -39,6 +39,8 @@ class access {
     public $manage;
     /** @var int Group mode of the activity. */
     public $groupmode;
+    /** @var array|null Groups of the current user that take part in the activity, keyed by id. */
+    private $owngroups = null;
 
     /**
      * Loads a board by instance id and checks the user can view it.
@@ -68,14 +70,61 @@ class access {
      * @return stdClass
      */
     public function page(int $pageid, bool $forwrite = false): stdClass {
-        global $DB, $USER;
-        $page = $DB->get_record('collabwhiteboard_page', ['id' => $pageid, 'boardid' => $this->board->id], '*', MUST_EXIST);
-        $ismember = $page->groupid && groups_is_member((int) $page->groupid, (int) $USER->id);
-        $all = has_capability('moodle/site:accessallgroups', $this->context);
-        if (!rules::can_access_page($this->groupmode, (int) $page->groupid, (bool) $ismember, $all, $forwrite)) {
+        global $DB;
+        $page = $DB->get_record('collabwhiteboard_page', ['id' => $pageid, 'boardid' => $this->board->id]);
+        if (!$page) {
+            throw new \moodle_exception('pagegone', 'mod_collabwhiteboard');
+        }
+        if (!$this->can_open((int) $page->groupid, $forwrite)) {
             throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
         }
         return $page;
+    }
+
+    /**
+     * Whether the user may open the pages of a group.
+     *
+     * @param int $groupid Group id, 0 for the shared pages.
+     * @param bool $forwrite True when the user wants to change something.
+     * @return bool
+     */
+    public function can_open(int $groupid, bool $forwrite): bool {
+        $all = has_capability('moodle/site:accessallgroups', $this->context);
+        return rules::can_access_page($this->groupmode, $groupid, $this->is_in_group($groupid), $all, $forwrite);
+    }
+
+    /**
+     * Whether the user belongs to a group that takes part in the activity. Groups that only exist for messages, and
+     * groups outside of the grouping, do not.
+     *
+     * @param int $groupid Group id.
+     * @return bool
+     */
+    private function is_in_group(int $groupid): bool {
+        global $USER;
+        $this->owngroups ??= groups_get_all_groups(
+            $this->cm->course,
+            (int) $USER->id,
+            (int) $this->cm->groupingid,
+            'g.id',
+            false,
+            true
+        );
+        return isset($this->owngroups[$groupid]);
+    }
+
+    /**
+     * Whether pages can be added for a group: it has to belong to the course and to take part in the activity.
+     *
+     * @param int $groupid Group id, 0 for the shared pages.
+     * @return bool
+     */
+    public function is_board_group(int $groupid): bool {
+        if ($groupid === 0) {
+            return true;
+        }
+        $groups = groups_get_all_groups($this->cm->course, 0, (int) $this->cm->groupingid, 'g.id', false, true);
+        return isset($groups[$groupid]);
     }
 
     /**

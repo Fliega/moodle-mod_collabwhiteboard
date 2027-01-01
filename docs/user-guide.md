@@ -110,4 +110,4 @@ Press **?** on the board for the complete list. The ones you will use most:
 
 ### Groups
 
-If the activity uses separate or visible groups, every group gets its own board with its own pages. Teachers who can access all groups pick which group's board to open.
+If the activity uses separate or visible groups, every group gets its own board with its own pages. Teachers who can access all groups pick which group's board to open. With visible groups, learners can look at the boards of the other groups but only change their own. Groups that do not take part in activities (*Participation* is off in the settings of the group) have no board.

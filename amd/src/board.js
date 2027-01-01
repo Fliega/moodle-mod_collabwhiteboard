@@ -17,7 +17,7 @@
  * The board controller: wires the canvas, the tools, the sync loop and the interface together.
  *
  * @module     mod_collabwhiteboard/board
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -33,7 +33,9 @@ import {Sync} from 'mod_collabwhiteboard/sync';
 import * as Api from 'mod_collabwhiteboard/api';
 import * as G from 'mod_collabwhiteboard/geom';
 import {UI} from 'mod_collabwhiteboard/ui';
-import {makeT, store, webUrl} from 'mod_collabwhiteboard/util';
+import Config from 'core/config';
+import {LOST, SIGNED_OUT} from 'mod_collabwhiteboard/request';
+import {cut, makeT, once, store, webUrl} from 'mod_collabwhiteboard/util';
 
 const SKETCH_FONTS = ['sans', 'hand', 'serif', 'mono'];
 void SKETCH_FONTS;
@@ -74,6 +76,8 @@ export class Board {
         this.status = 'connecting';
         this.seenEvents = new Set();
         this.dirtyWarn = false;
+        this.uploads = new Set();
+        this.pageAction = once((...args) => this.changePages(...args));
     }
 
     async start() {
@@ -104,6 +108,8 @@ export class Board {
                 this.outEvents = list.concat(this.outEvents);
             },
             onResult: (res, doc) => this.onResult(res, doc),
+            onRejected: (list) => this.onRejected(list),
+            onPageGone: (doc) => this.pageGone(doc),
             onStatus: (state, detail) => this.onStatus(state, detail),
         }, this.cfg);
         this.sync.offset = this.cfg.now - Date.now() / 1000;
@@ -219,9 +225,11 @@ export class Board {
         if (this.doc === doc) {
             return;
         }
-        this.tools.drag = null;
+        if (this.doc) {
+            this.ui.finishEdit();
+            this.tools.cancelDrag();
+        }
         this.R.state.selection.clear();
-        this.R.state.ghost = null;
         this.R.state.editing = null;
         if (this.unsub) {
             this.unsub();
@@ -257,13 +265,38 @@ export class Board {
             return;
         }
         Object.assign(this.doc.view, this.R.view);
+        this.ui.finishEdit();
+        // A picture belongs to the page on which it was placed.
+        await Promise.allSettled([...this.uploads]);
         await this.sync.flush();
         if (this.sync.failures > 0 && this.doc.pending.size > 0) {
             // Only the changes of the open page are sent, so stay here until the server has them.
-            this.ui.toast(this.t('status_offline'), 'warning');
+            this.ui.toast(this.t(this.status === 'signedout' ? 'status_signedout' : 'status_offline'), 'warning');
             return;
         }
-        this.openPage(id);
+        if (this.pages.some((page) => page.id === id)) {
+            this.openPage(id);
+        }
+    }
+
+    /**
+     * Somebody has deleted a page. Opens another one.
+     *
+     * @param {Doc} doc The document of the deleted page.
+     */
+    pageGone(doc) {
+        this.docs.delete(doc.pageid);
+        this.pages = this.pages.filter((page) => page.id !== doc.pageid);
+        this.ui.toast(this.t('pagegone'), 'warning', 6000);
+        if (!this.pages.length) {
+            // The pages that exist now are only known to the server.
+            this.sync.stop();
+            window.location.reload();
+        } else if (this.doc === doc) {
+            this.openPage(this.pages[0].id);
+        } else {
+            this.ui.pagesChanged();
+        }
     }
 
     docChanged(ev) {
@@ -283,6 +316,40 @@ export class Board {
     onStatus(state, detail) {
         this.status = state;
         this.ui.status(state, detail);
+    }
+
+    /**
+     * The server has not taken some changes, and the board shows the old state again. Says why.
+     *
+     * @param {Object[]} list Refused changes with id and why.
+     */
+    onRejected(list) {
+        const reasons = new Set(list.map((refused) => refused.why));
+        if (reasons.has('limit')) {
+            this.ui.toast(this.t('boardfull'), 'danger', 8000);
+        } else if (reasons.has('vote')) {
+            this.ui.toast(this.t(this.set.vo ? 'novotes' : 'votingclosed'), 'warning');
+        } else if (reasons.has('denied')) {
+            this.ui.denied();
+        } else {
+            this.ui.toast(this.t('notsaved'), 'danger', 8000);
+        }
+    }
+
+    /**
+     * What to tell people about a failed request.
+     *
+     * @param {Error} e The error.
+     * @returns {string}
+     */
+    reason(e) {
+        if (e && e.errorcode === LOST) {
+            return this.t('connectionlost');
+        }
+        if (e && e.errorcode === SIGNED_OUT) {
+            return this.t('status_signedout');
+        }
+        return (e && e.errorcode && e.message) || this.t('failed');
     }
 
     /**
@@ -440,6 +507,10 @@ export class Board {
     }
 
     applyRemoteView(p) {
+        if (this.ui.editor || this.tools.drag) {
+            // Whoever is writing or drawing follows as soon as this is done.
+            return;
+        }
         if (p.pg && p.pg !== this.doc.pageid && this.pages.some((x) => x.id === p.pg)) {
             this.switchPage(p.pg);
             return;
@@ -1021,12 +1092,14 @@ export class Board {
             }
         });
         this.clip = JSON.stringify([...all.values()].map((r) => ({id: r.id, t: r.t, d: r.d})));
-        store.set('clip', this.clip);
+        // The next person at a shared computer does not get it.
+        store.set('clip', {user: Number(Config.userId), items: this.clip});
         this.ui.toast(this.t('copied'), 'info');
     }
 
     paste(at) {
-        const raw = this.clip || store.get('clip', null);
+        const kept = store.get('clip', null);
+        const raw = this.clip || (kept && kept.user === Number(Config.userId) ? kept.items : null);
         if (!raw) {
             return;
         }
@@ -1040,7 +1113,9 @@ export class Board {
     }
 
     pasteItems(items, at) {
-        const kept = items.filter((it) => this.canCreate(it.t) && !['vote', 'reply'].includes(it.t) &&
+        const placed = (it) => (['line', 'pen'].includes(it.t) ? Array.isArray(it.d.pts) && it.d.pts.length > 1 && it.d.pts.every(Number.isFinite) :
+            Number.isFinite(it.d.x) && Number.isFinite(it.d.y));
+        const kept = items.filter((it) => this.canCreate(it.t) && !['vote', 'reply'].includes(it.t) && placed(it) &&
             (it.t !== 'link' || webUrl(it.d.ur)));
         if (!kept.length) {
             return;
@@ -1166,7 +1241,8 @@ export class Board {
     }
 
     votesUsed() {
-        return this.doc.list().filter((r) => r.t === 'vote' && r.u === this.me.id).length;
+        // A vote on an item that is gone does not count: nobody can take it back any more.
+        return this.doc.list().filter((r) => r.t === 'vote' && r.u === this.me.id && this.doc.get(r.d.ta)).length;
     }
 
     // ----------------------------------------------------------- images, links, timers, text
@@ -1198,7 +1274,20 @@ export class Board {
      * @param {number} wx World x of the centre.
      * @param {number} wy World y of the centre.
      */
-    async addImageFile(file, wx, wy) {
+    addImageFile(file, wx, wy) {
+        const upload = this.placeImage(file, wx, wy).finally(() => this.uploads.delete(upload));
+        this.uploads.add(upload);
+        return upload;
+    }
+
+    /**
+     * The steps of addImageFile().
+     *
+     * @param {File} file The file.
+     * @param {number} wx World x of the centre.
+     * @param {number} wy World y of the centre.
+     */
+    async placeImage(file, wx, wy) {
         if (!this.canCreate('image')) {
             this.ui.denied();
             return;
@@ -1229,7 +1318,7 @@ export class Board {
             this.doc.end();
             this.tools.select([row.id]);
         } catch (e) {
-            this.ui.toast((e && e.message) || this.t('badimage'), 'danger');
+            this.ui.toast(e && e.errorcode ? this.reason(e) : this.t('badimage'), 'danger');
         }
     }
 
@@ -1304,7 +1393,7 @@ export class Board {
         }
         const c = this.viewCenter();
         this.doc.begin();
-        const row = this.doc.create('link', {x: c[0] - 150, y: c[1] - 40, w: 300, h: 80, ur: url, tt: title || url.replace(/^https?:\/\//i, '').slice(0, 80)});
+        const row = this.doc.create('link', {x: c[0] - 150, y: c[1] - 40, w: 300, h: 80, ur: url, tt: title || cut(url.replace(/^https?:\/\//i, ''), 80)});
         this.doc.end();
         this.tools.select([row.id]);
     }
@@ -1335,7 +1424,14 @@ export class Board {
 
     // ----------------------------------------------------------- pages
 
-    async pageAction(action, pageid, title) {
+    /**
+     * Adds, renames, moves, copies or deletes a page. Called through pageAction(), which ignores a second click.
+     *
+     * @param {string} action What to do.
+     * @param {number} pageid Page.
+     * @param {string} title New title.
+     */
+    async changePages(action, pageid, title) {
         const gid = this.cfg.groupid;
         try {
             const res = await Api.managePage(this.cfg.boardid, gid, action, pageid || 0, title || '');
@@ -1347,7 +1443,7 @@ export class Board {
                 this.openPage(this.pages[0].id);
             }
         } catch (e) {
-            this.ui.toast((e && e.message) || this.t('failed'), 'danger');
+            this.ui.toast(this.reason(e), 'danger');
         }
     }
 
@@ -1358,7 +1454,7 @@ export class Board {
             this.sync.schedule(0);
             return res;
         } catch (e) {
-            this.ui.toast((e && e.message) || this.t('failed'), 'danger');
+            this.ui.toast(this.reason(e), 'danger');
             return null;
         }
     }

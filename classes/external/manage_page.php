@@ -27,7 +27,7 @@ use mod_collabwhiteboard\local\board;
  * Adds, renames, moves, duplicates and deletes pages.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -75,18 +75,8 @@ class manage_page extends external_api {
         if ($params['action'] !== 'add') {
             $current = $access->page($params['pageid'], true);
             $groupid = (int) $current->groupid;
-        } else if ($groupid) {
-            if (
-                !\mod_collabwhiteboard\local\rules::can_access_page(
-                    $access->groupmode,
-                    $groupid,
-                    groups_is_member($groupid, (int) $USER->id),
-                    has_capability('moodle/site:accessallgroups', $access->context),
-                    true
-                )
-            ) {
-                throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
-            }
+        } else if (!$access->can_open($groupid, true) || !$access->is_board_group($groupid)) {
+            throw new \moodle_exception('nopagepermission', 'mod_collabwhiteboard');
         }
         $destructive = in_array($params['action'], ['delete', 'rename', 'left', 'right'], true);
         if ($destructive && !$access->manage && $access->board->editmode != \mod_collabwhiteboard\local\rules::MODE_EVERYONE) {

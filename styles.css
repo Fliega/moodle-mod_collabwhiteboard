@@ -1,7 +1,7 @@
 /* The validator does not know min(), max() and clamp(). */
 /* stylelint-disable csstree/validator */
 /*
- * Collab Whiteboard (mod_collabwhiteboard) - author Fliega (https://github.com/Fliega) - GPL v3 or later.
+ * Collab Whiteboard (mod_collabwhiteboard) - author Fliega (http://fliega.com) - GPL v3 or later.
  * Everything is prefixed cwb- and built on Bootstrap 5 utility and button classes that Moodle already loads.
  */
 
@@ -20,7 +20,8 @@
     position: relative;
     height: max(560px, calc(100vh - 170px));
     min-height: 420px;
-    overflow: hidden;
+    /* Not "hidden": the browser could still scroll the tools away, for example to a field at the edge. */
+    overflow: clip;
     border: 1px solid var(--cwb-line);
     border-radius: 10px;
     background: #f7f8fa;
@@ -402,7 +403,8 @@
 }
 
 .cwb-status-offline,
-.cwb-status-denied {
+.cwb-status-denied,
+.cwb-status-signedout {
     background: var(--cwb-danger);
 }
 

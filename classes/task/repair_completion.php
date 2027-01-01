@@ -22,7 +22,7 @@ use mod_collabwhiteboard\local\board;
  * Marks boards as complete for everybody who had added enough items before version 1.0.3. Runs once after the upgrade.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

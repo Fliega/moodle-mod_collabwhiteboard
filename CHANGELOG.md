@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.1.1
+
+Login and network
+
+- When the login ends, the board stays open with everything on it and says so. Before, the login page opened within two seconds and
+  took the sentence somebody was writing with it. After a new login in another tab the board goes on by itself. It sends nothing if
+  a different person has logged in, and nothing while its tab is hidden, which could have ended the new login at once.
+- During an outage a board with unsent changes asks less and less often. Before, each browser asked every second or two. It tries
+  at once when the network is back.
+- The reason why a change was refused is shown: full board, locked, view only, no votes left. Before, the item just disappeared.
+- When dialogs, pages, pictures or versions cannot reach the server, a plain sentence is shown instead of a technical one.
+
+Working together
+
+- When somebody deletes the page on which you work, the board says so and opens another page. Before, it stopped with an error.
+- When somebody deletes the note in which you are writing, your text moves into a new note. A reply to a comment stays too, also
+  while others add replies.
+- Following a person no longer interrupts what you are writing or drawing.
+- Votes on deleted items are free again.
+- A picture stays on the page on which it was placed, also when you open another page during the upload.
+- A course reset or the deletion of personal data reaches boards that are still open. Before, they kept the deleted items and could
+  miss new ones.
+
+Groups
+
+- Groups that are only for messages have no board, and members of such a group do not see each other's work through it.
+- Pages can only be added for groups of the activity, not for any number a browser sends.
+- With visible groups, the board of another group is shown without tools and without reactions of visitors. Before, tools were
+  offered and every change was refused.
+
+Writing and drawing
+
+- A note at the edge moves into view when you write in it. Before, the browser could scroll the toolbars and messages out of the
+  board.
+- A connector ended with Escape or a second finger leaves nothing behind, and undo still works after changing the page in the middle
+  of a stroke.
+- Half of an emoji in one text no longer stops all changes of that browser.
+- Two quick clicks add one page and save one version.
+- A copied item is offered only to the same person, not to the next one at a shared computer.
+- "1 item", "1 reply" and "1 note" instead of "1 items".
+
+Running it
+
+- Restored boards with more than 1500 items, and boards with many long strokes, are loaded completely.
+- The number of items for completion is kept when other settings are saved while the rule is locked, and the rule can be set in
+  *Default activity completion* of a course.
+- After a break of cron, automatic versions are also made for the hours in between.
+
 ## 1.1.0
 
 2026-12-27

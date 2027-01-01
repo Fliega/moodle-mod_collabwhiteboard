@@ -50,7 +50,8 @@ From the folder of Moodle:
 | One unit test | `vendor/bin/phpunit --filter test_names_keep mod/collabwhiteboard/tests/access_test.php` | OK |
 | Browser | `php admin/tool/behat/cli/run.php --tags=@mod_collabwhiteboard` | all scenarios passed |
 | One scenario | add `--name="A very long stroke of the pen"` | 1 scenario passed |
-| JavaScript and styles | `npx grunt amd stylelint gherkinlint` in the folder of the plugin | no errors, `amd/build` unchanged |
+| JavaScript | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node.js 22.15 or later | fail 0 |
+| Coding style and build | `npx grunt amd stylelint gherkinlint` in the folder of the plugin | no errors, `amd/build` unchanged |
 
 ## Short round
 
@@ -101,6 +102,10 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
   every tool in the top row can be clicked, also with 40 people online. Repeat at 1024 and 1920 pixels and with the block drawer
   open. (Browser test for two pages at 1366 pixels)
 
+- [ ] TP-38 Write in a note that lies half outside of the board, on a phone too. The board moves, and the tools stay where they are.
+  (JavaScript test)
+- [ ] TP-39 Start a connector and press Escape, or put a second finger on the board. Nothing is left, also after loading the page again.
+
 ## Teaching
 
 - [ ] TP-40 "Feedback wall": `boardN1` cannot move the note of `boardN2`. A private note is seen by its author and the teacher only,
@@ -115,6 +120,10 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-47 On "Anonymous questions", `boardN1` adds a note. As `boardNteacher`, *Anonymous mode* is fixed in the board settings and in
   the activity settings, with the reason. Clear all pages, switch it off and restore the version from before: the note is back,
   and `boardN2` sees no name on it. (Browser and unit test)
+- [ ] TP-48 Set *Require items* to 3, let a learner add a note, then change only the name of the activity. The number is still 3.
+  (Browser test)
+- [ ] TP-49 *Course completion > Default activity completion*: open Collab Whiteboard, require 4 items and save. A new board has this
+  rule. (Browser test up to saving)
 - [ ] TP-46 Update from version 1.0.2 with such a board and run cron. Learners who had enough items are marked as done. (Unit
   test)
 
@@ -128,14 +137,30 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-55 Send lists, infinite numbers and very long texts instead of normal values. Nothing breaks, numbers are limited.
 - [ ] TP-56 Somebody who is not in the course and a visitor without a login get nowhere.
 
+- [ ] TP-57 Set "Studio boards" to visible groups. `boardN1` opens the board of the second group: items can be seen, there are no tools
+  and no button for pages. On the own board everything works. (Browser and unit test)
+- [ ] TP-58 Put `boardN1` and `boardN2` into a group "Project chat" with *Participation* off. Neither of them gets a board for it, and
+  they do not see the boards of each other. (Unit test)
+- [ ] TP-59 Suspend `boardN2` while the board is open there. Within seconds the board stops with a reason. The items stay for the
+  others. (Unit test)
+
 ## Failures
 
 - [ ] TP-60 Switch the network off, place four notes, switch it on. The board says *Offline* and sends them later.
 - [ ] TP-61 The same, and open another page while the network is off. The board stays on the page and says why. (Browser test)
-- [ ] TP-62 Log out in a second tab, then place a note. The browser asks before the login page opens.
+- [ ] TP-62 Log out in a second tab, go back to the board and write "Half a sentence" in a new note. The board stays, a red message
+  says that you are no longer logged in. Log in again in the second tab and come back: the message goes away, and after loading the
+  page again the note is there. Then the same, but log in as another person: nothing is sent. (Browser and JavaScript test)
 - [ ] TP-63 A request gets no answer at all. After 30 seconds the board sends the notes again. (Browser test)
 - [ ] TP-64 With a server that needs 7 seconds for each answer, only one request runs at a time and nothing is stored twice.
 - [ ] TP-65 Thirty people open a new board at the same moment. It has one first page.
+- [ ] TP-66 Place ten notes, switch the network off for five minutes and watch the network view. The pauses between the requests
+  grow to 15 seconds. When the network is back, the notes are sent at once. (JavaScript test)
+- [ ] TP-67 `boardN1` writes in a note. `boardNteacher` clears the page. The text of `boardN1` is in a new note, and a message says why.
+  The same with a half written reply to a comment. (Browser and JavaScript test)
+- [ ] TP-68 `boardN1` draws on page 2 while `boardNteacher` deletes it. The board of `boardN1` opens page 1 with a message, and new
+  notes are saved there. (Browser test)
+- [ ] TP-69 Drop a photo of 3 MB with a slow network and open another page at once. The photo is on the first page.
 
 ## Backup, reset and privacy
 
@@ -144,6 +169,9 @@ About 15 minutes, with `boardN1` and `boardN2` in two browsers on "Ideas for the
 - [ ] TP-72 Reset the course with *Delete all whiteboard content*. Other courses are not touched.
 - [ ] TP-73 Export the data of `boardN1`. It holds the own items and no name of others.
 - [ ] TP-74 Delete the data of `boardN1`. The items of the others stay.
+- [ ] TP-75 Leave a board open at `boardN1`, reset the course, then let `boardN2` add a note. `boardN1` sees only the new note. (Browser
+  and unit test)
+- [ ] TP-76 Restore a backup of a board with more than 2000 items and open it in a fresh browser. All items appear. (Unit test)
 
 ## Real test
 

@@ -17,7 +17,7 @@
  * Small helpers for building the interface: DOM builder, escaping, icons, strings and stored preferences.
  *
  * @module     mod_collabwhiteboard/util
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -124,11 +124,21 @@ export const makeT = (strings) => (key, a) => {
         if (typeof a === 'object') {
             s = s.replace(/\{\$a->(\w+)\}/g, (m, p) => (a[p] !== undefined ? a[p] : m));
         } else {
-            s = s.replace(/\{\$a\}/g, a);
+            s = s.replace(/\{\$a\}/g, () => a);
         }
     }
     return s;
 };
+
+/**
+ * A number with its noun, for which the language file has one text for a single thing and one for several.
+ *
+ * @param {function(string, *=): string} t String function.
+ * @param {string} key First part of the key: items, replies or revealed.
+ * @param {number} n Number.
+ * @returns {string}
+ */
+export const countText = (t, key, n) => (n === 1 ? t(key + '_one') : t(key + '_n', n));
 
 export const store = {
     get(key, fallback) {
@@ -148,9 +158,40 @@ export const store = {
     },
 };
 
+/**
+ * Shortens a text without leaving half of an emoji at the end.
+ *
+ * @param {string} text Text.
+ * @param {number} max Most characters.
+ * @returns {string}
+ */
+export const cut = (text, max) => [...String(text)].slice(0, max).join('');
+
+/**
+ * Wraps an action so that a second click does nothing while the first one is still running.
+ *
+ * @param {function(...*): *} fn Action.
+ * @returns {function(...*): Promise}
+ */
+export const once = (fn) => {
+    let busy = false;
+    return async(...args) => {
+        if (busy) {
+            return undefined;
+        }
+        busy = true;
+        try {
+            return await fn(...args);
+        } finally {
+            busy = false;
+        }
+    };
+};
+
 export const initials = (name) => {
     const parts = String(name || '?').trim().split(/\s+/);
-    return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+    const first = (part) => cut(part, 1);
+    return (first(parts[0] || '?') + (parts.length > 1 ? first(parts[parts.length - 1]) : '')).toUpperCase();
 };
 
 /**

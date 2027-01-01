@@ -17,7 +17,7 @@
  * The polling loop. One request per tick pushes local changes and pulls what others changed.
  *
  * @module     mod_collabwhiteboard/sync
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -27,12 +27,17 @@
 /* eslint-disable max-len */
 
 import * as Api from 'mod_collabwhiteboard/api';
+import {SIGNED_OUT} from 'mod_collabwhiteboard/request';
+
+// Answers that do not change by asking again: no access, hidden or deleted activity.
+const FINAL = ['requireloginerror', 'nopagepermission', 'nopermissions', 'invalidrecord', 'invalidcoursemodule', 'invalidcoursemoduleid'];
 
 export class Sync {
     /**
      * Creates the loop.
      *
-     * @param {Object} host Callbacks: doc(), presence(), takeEvents(), restoreEvents(list), onResult(res), onStatus(state, detail).
+     * @param {Object} host Callbacks: doc(), presence(), takeEvents(), restoreEvents(list), onResult(res, doc), onRejected(list),
+     * onPageGone(doc), onStatus(state, detail).
      * @param {Object} cfg Config with boardid, pollms, idlepollms.
      */
     constructor(host, cfg) {
@@ -63,12 +68,14 @@ export class Sync {
             }
         };
         document.addEventListener('visibilitychange', this.onVis);
+        window.addEventListener('online', this.onVis);
     }
 
     stop() {
         this.stopped = true;
         clearTimeout(this.timer);
         document.removeEventListener('visibilitychange', this.onVis);
+        window.removeEventListener('online', this.onVis);
     }
 
     /**
@@ -112,6 +119,10 @@ export class Sync {
         if (this.stopped || this.busy) {
             return;
         }
+        if (this.status === SIGNED_OUT && document.hidden) {
+            // The new login happens in another tab now. A request with the old session would end it at once; see onVis.
+            return;
+        }
         const doc = this.host.doc();
         if (!doc) {
             this.schedule(300);
@@ -130,6 +141,7 @@ export class Sync {
             this.failures = 0;
             this.ticks++;
             doc.ack(ops);
+            const refused = (res.rej || []).filter((rej) => rej.why !== 'stale');
             for (const rej of res.rej || []) {
                 // A later change of the same item gets an answer of its own.
                 if (rej.id && !doc.pending.has(rej.id)) {
@@ -142,6 +154,9 @@ export class Sync {
             this.othersPresent = Object.keys(res.pres || {}).length > 0;
             this.host.onResult(res, doc);
             this.setStatus('online');
+            if (refused.length) {
+                this.host.onRejected(refused);
+            }
             if (res.more) {
                 delay = 20;
             }
@@ -149,17 +164,28 @@ export class Sync {
             this.host.restoreEvents(events);
             this.failures++;
             const code = e && (e.errorcode || e.code);
-            if (code === 'servicerequireslogin' || code === 'requireloginerror' || code === 'nopagepermission' || code === 'nopermissions') {
+            if (FINAL.includes(code)) {
                 this.setStatus('denied', e.message || code);
                 this.stop();
                 this.busy = false;
                 return;
             }
-            this.setStatus(this.failures > 1 ? 'offline' : this.status, e && e.message);
+            if (code === 'pagegone') {
+                this.failures = 0;
+                this.busy = false;
+                this.host.onPageGone(doc);
+                this.schedule(0);
+                return;
+            }
+            if (code === SIGNED_OUT) {
+                this.setStatus(SIGNED_OUT);
+            } else {
+                this.setStatus(this.failures > 1 ? 'offline' : this.status);
+            }
             delay = Math.min(15000, this.cfg.pollms * Math.pow(1.7, this.failures));
         }
         this.busy = false;
-        this.schedule(doc.pending.size > 0 && delay > this.cfg.pollms ? this.cfg.pollms : delay);
+        this.schedule(doc.pending.size > 0 && !this.failures && delay > this.cfg.pollms ? this.cfg.pollms : delay);
     }
 
     /**

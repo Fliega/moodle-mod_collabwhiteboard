@@ -27,7 +27,7 @@ use mod_collabwhiteboard\local\board;
  * Pushes local changes and pulls everything that changed since the last call. One request per tick.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -82,13 +82,15 @@ class sync extends external_api {
         if (strlen($params['ops']) > 900000 || strlen($params['presence']) > 4000 || strlen($params['events']) > 20000) {
             throw new \moodle_exception('toolarge', 'mod_collabwhiteboard');
         }
-        $decode = static function (string $json): array {
-            $value = json_decode($json, true);
-            return is_array($value) ? $value : [];
-        };
-        $payload = $params['presence'] === '' ? null : $decode($params['presence']);
-        if ($payload !== null && !$access->draw) {
+        $payload = $params['presence'] === '' ? null : self::decode($params['presence']);
+        $takespart = $access->draw && $access->can_open((int) $page->groupid, true);
+        if ($payload !== null && !$takespart) {
             $payload['hand'] = 0;
+        }
+        $changes = self::decode($params['ops']);
+        if ($hasops && !$changes) {
+            // The browser would take its changes for saved.
+            throw new \moodle_exception('invalidaction', 'mod_collabwhiteboard');
         }
         $result = board::sync(
             $access->board,
@@ -96,9 +98,9 @@ class sync extends external_api {
             (int) $USER->id,
             $caps,
             max(0, $params['since']),
-            $decode($params['ops']),
+            $changes,
             $payload,
-            $access->draw ? $decode($params['events']) : [],
+            $takespart ? self::decode($params['events']) : [],
             $params['evsince'],
             time()
         );
@@ -106,6 +108,25 @@ class sync extends external_api {
             board::update_completion($access->cm, (int) $USER->id);
         }
         return ['json' => json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR)];
+    }
+
+    /**
+     * Reads a list or an object. Half of an emoji, as left over when a browser cuts a text, does not make the rest unreadable.
+     *
+     * @param string $json JSON.
+     * @return array Empty when it cannot be read.
+     */
+    private static function decode(string $json): array {
+        $value = json_decode($json, true);
+        if (json_last_error() === JSON_ERROR_UTF16) {
+            $json = preg_replace_callback(
+                '/\\\\(?:u(?:d[89ab][0-9a-f]{2}\\\\ud[c-f][0-9a-f]{2}|(d[89a-f][0-9a-f]{2})|)|[^u])/i',
+                static fn(array $found): string => isset($found[1]) ? '\ufffd' : $found[0],
+                $json
+            );
+            $value = json_decode((string) $json, true);
+        }
+        return is_array($value) ? $value : [];
     }
 
     /**

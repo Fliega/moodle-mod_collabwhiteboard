@@ -20,7 +20,7 @@ namespace mod_collabwhiteboard\local;
  * Builds the configuration object the browser app reads from a data attribute.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -58,6 +58,8 @@ class client {
         $me = board::public_id($access->board, (int) $USER->id, $access->manage);
         $poll = (int) get_config('mod_collabwhiteboard', 'pollms');
         $idle = (int) get_config('mod_collabwhiteboard', 'idlepollms');
+        // With visible groups people look at the boards of other groups, but only change their own.
+        $own = $access->can_open($groupid, true);
         return [
             'boardid' => (int) $access->board->id,
             'cmid' => (int) $access->cm->id,
@@ -70,7 +72,7 @@ class client {
                     fullname($USER),
                 'color' => rules::colour($me),
             ],
-            'caps' => ['draw' => $access->draw, 'manage' => $access->manage,
+            'caps' => ['draw' => $access->draw && $own, 'manage' => $access->manage && $own,
                 'export' => has_capability('mod/collabwhiteboard:export', $access->context)],
             'set' => board::settings_payload($access->board, $access->manage ? (int) $USER->id : 0),
             'pollms' => max(1000, min(5000, $poll ?: 1500)),

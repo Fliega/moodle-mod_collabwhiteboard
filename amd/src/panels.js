@@ -18,14 +18,14 @@
  * shortcuts and the command palette.
  *
  * @module     mod_collabwhiteboard/panels
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 /* eslint-disable max-len */
 
-import {h, icon, initials, ink, ago, debounce} from 'mod_collabwhiteboard/util';
+import {h, icon, initials, ink, ago, countText, debounce, once} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import * as Api from 'mod_collabwhiteboard/api';
 import {TEMPLATES, instantiate} from 'mod_collabwhiteboard/templates';
@@ -134,7 +134,7 @@ export class Panels {
             h('span', {"class": 'cwb-pname'}, [h('strong', {text: name + (you ? ' (' + t('you') + ')' : '')}), h('small', {"class": 'text-muted', text: extra.text || ''})]),
             extra.action || null,
         ]);
-        const mine = person(B.me.id, B.me.name, B.me.color, {text: t('items_n', stats.get(B.me.id) || 0)}, true);
+        const mine = person(B.me.id, B.me.name, B.me.color, {text: countText(t, 'items', stats.get(B.me.id) || 0)}, true);
         rows.push(mine);
         for (const p of B.people.values()) {
             const bits = [];
@@ -147,7 +147,7 @@ export class Panels {
             if (p.idle) {
                 bits.push(t('idle'));
             }
-            bits.push(t('items_n', stats.get(p.id) || 0));
+            bits.push(countText(t, 'items', stats.get(p.id) || 0));
             const follow = h('button', {type: 'button', "class": 'btn btn-sm ' + (B.following === p.id ? 'btn-primary' : 'btn-outline-secondary'),
                 text: B.following === p.id ? t('unfollow') : t('follow'), onclick: () => B.follow(B.following === p.id ? 0 : p.id)});
             rows.push(person(p.id, p.name, p.color, {text: bits.join(' · '), action: follow}, false));
@@ -163,7 +163,7 @@ export class Panels {
             kids.push(h('div', {"class": 'cwb-sectionhead', text: t('contributors')}));
             kids.push(h('ul', {"class": 'cwb-list'}, others.map((id) => {
                 const u = B.users[id] || {n: '?', c: '#adb5bd'};
-                return person(id, u.n, u.c, {text: t('items_n', stats.get(id) || 0)}, false);
+                return person(id, u.n, u.c, {text: countText(t, 'items', stats.get(id) || 0)}, false);
             })));
         }
         this.body.replaceChildren(...kids);
@@ -190,7 +190,7 @@ export class Panels {
             }}, [
                 h('span', {"class": 'cwb-avatar', style: {background: u.c, color: ink(u.c)}, text: initials(u.n)}),
                 h('span', {"class": 'cwb-pname'}, [h('strong', {text: u.n}), h('span', {"class": 'cwb-excerpt', text: (r.d.tx || t('comment_empty')).slice(0, 140)}),
-                    replies ? h('small', {"class": 'text-muted', text: t('replies_n', replies)}) : null]),
+                    replies ? h('small', {"class": 'text-muted', text: countText(t, 'replies', replies)}) : null]),
             ])]);
         })) : h('p', {"class": 'cwb-empty', text: t('no_comments')});
         this.body.replaceChildren(tabs, list);
@@ -255,7 +255,7 @@ export class Panels {
             await Api.snapshots(this.B.cfg.boardid, this.B.doc.pageid, action, id, name);
             return true;
         } catch (e) {
-            this.ui.toast((e && e.message) || this.t('failed'), 'danger', 8000);
+            this.ui.toast(this.B.reason(e), 'danger', 8000);
             return false;
         }
     }
@@ -268,7 +268,7 @@ export class Panels {
         try {
             list = await Api.snapshots(B.cfg.boardid, B.doc.pageid, 'list');
         } catch (e) {
-            this.body.replaceChildren(h('p', {"class": 'cwb-empty', text: (e && e.message) || t('failed')}));
+            this.body.replaceChildren(h('p', {"class": 'cwb-empty', text: B.reason(e)}));
             return;
         }
         if (this.current !== 'history') {
@@ -277,27 +277,27 @@ export class Panels {
         const kids = [];
         if (B.manage) {
             const input = h('input', {type: 'text', "class": 'form-control form-control-sm', placeholder: t('version_name'), maxlength: 80, 'aria-label': t('version_name')});
-            kids.push(h('div', {"class": 'cwb-savever'}, [input, h('button', {type: 'button', "class": 'btn btn-sm btn-primary', text: t('save_version'), onclick: async() => {
+            kids.push(h('div', {"class": 'cwb-savever'}, [input, h('button', {type: 'button', "class": 'btn btn-sm btn-primary', text: t('save_version'), onclick: once(async() => {
                 if (await this.changeVersion('save', 0, input.value.trim())) {
                     this.ui.toast(t('version_saved'), 'success');
                     this.historyPanel();
                 }
-            }})]));
+            })})]));
         }
         kids.push(list.length ? h('ul', {"class": 'cwb-list'}, list.map((s) => h('li', {"class": 'cwb-version'}, [
             h('span', {"class": 'cwb-pname'}, [h('strong', {text: s.name || (s.auto ? t('autosaved') : t('version'))}),
-                h('small', {"class": 'text-muted', text: t('version_info', {ago: ago(s.time, B.sync.serverNow()), items: s.count})})]),
+                h('small', {"class": 'text-muted', text: t('version_info', {ago: ago(s.time, B.sync.serverNow()), items: countText(t, 'items', s.count)})})]),
             B.manage ? h('button', {type: 'button', "class": 'btn btn-sm btn-outline-secondary', text: t('restore'), onclick: () => this.confirm(t('restore_q'), async() => {
                 if (await this.changeVersion('restore', s.id)) {
                     B.sync.schedule(0);
                     this.ui.toast(t('version_restored'), 'success');
                 }
             })}) : null,
-            B.manage ? h('button', {type: 'button', "class": 'cwb-iconbtn danger', title: t('delete'), 'aria-label': t('delete'), onclick: async() => {
+            B.manage ? h('button', {type: 'button', "class": 'cwb-iconbtn danger', title: t('delete'), 'aria-label': t('delete'), onclick: once(async() => {
                 if (await this.changeVersion('delete', s.id)) {
                     this.historyPanel();
                 }
-            }}, [icon('fa-trash')]) : null,
+            })}, [icon('fa-trash')]) : null,
         ]))) : h('p', {"class": 'cwb-empty', text: t('no_versions')}));
         this.body.replaceChildren(...kids);
     }
@@ -329,12 +329,12 @@ export class Panels {
         this.ui.closeMenus();
         const t = this.t;
         const id = 'cwb-dlg-' + Math.random().toString(36).slice(2, 7);
-        const foot = buttons.map((b) => h('button', {type: 'button', "class": 'btn ' + (b.primary ? 'btn-primary' : 'btn-secondary'), text: b.text, onclick: async() => {
+        const foot = buttons.map((b) => h('button', {type: 'button', "class": 'btn ' + (b.primary ? 'btn-primary' : 'btn-secondary'), text: b.text, onclick: once(async() => {
             const res = b.onclick ? await b.onclick() : undefined;
-            if (res !== false) {
+            if (res !== false && this.modal && this.modal.el === el) {
                 this.closeModal();
             }
-        }}));
+        })}));
         const el = h('div', {"class": 'cwb-modal'}, [h('div', {"class": 'cwb-dialog cwb-card' + (opts.wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id}, [
             h('div', {"class": 'cwb-dhead'}, [h('h2', {id, text: title}),
                 h('button', {type: 'button', "class": 'cwb-iconbtn', title: t('close'), 'aria-label': t('close'), onclick: () => this.closeModal()}, [icon('fa-xmark')])]),
@@ -529,7 +529,7 @@ export class Panels {
             this.confirm(q, async() => {
                 const res = await B.admin(action);
                 if (res) {
-                    this.ui.toast(action === 'reveal' ? t('revealed_n', res.count) : t('done'), 'success');
+                    this.ui.toast(action === 'reveal' ? countText(t, 'revealed', res.count) : t('done'), 'success');
                 }
             });
         }});

@@ -20,7 +20,7 @@
  * Strings starting with js_ are sent to the browser app with the prefix removed.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -81,6 +81,7 @@ $string['js_background_grid'] = 'Grid';
 $string['js_background_lines'] = 'Lines';
 $string['js_background_plain'] = 'Plain';
 $string['js_badimage'] = 'Use a PNG, JPEG, GIF or WebP picture.';
+$string['js_boardfull'] = 'This board is full. Items that did not fit any more have not been saved.';
 $string['js_boardlocked'] = 'The teacher has locked this board.';
 $string['js_boardmenu'] = 'Board menu';
 $string['js_boardsettings'] = 'Board settings';
@@ -105,6 +106,7 @@ $string['js_comment_here'] = 'Comment on this';
 $string['js_comment_placeholder'] = 'Write a comment...';
 $string['js_comment_resolved'] = 'Resolved comment';
 $string['js_confirm'] = 'Are you sure?';
+$string['js_connectionlost'] = 'The server did not answer. Check your connection and try again.';
 $string['js_contributors'] = 'Earlier contributors';
 $string['js_copied'] = 'Copied';
 $string['js_copied_image'] = 'Picture copied to the clipboard';
@@ -163,6 +165,8 @@ $string['js_import_failed'] = 'That file could not be imported.';
 $string['js_import_help'] = 'Choose a board file (.cwb.json) that was exported earlier. Its items are added to this page.';
 $string['js_is_presenting'] = '{$a} is presenting';
 $string['js_items_n'] = '{$a} items';
+$string['js_items_one'] = '1 item';
+$string['js_kept_note'] = 'Somebody deleted this item while you were writing. Your text is now in a new item.';
 $string['js_line_end'] = 'End';
 $string['js_line_ends'] = 'Line ends';
 $string['js_line_route'] = 'Line style';
@@ -180,6 +184,7 @@ $string['js_no_comments'] = 'No comments here.';
 $string['js_no_frames'] = 'No frames yet. Frames help you build an outline.';
 $string['js_no_versions'] = 'No saved versions yet.';
 $string['js_none'] = 'None';
+$string['js_notsaved'] = 'Some changes could not be saved.';
 $string['js_novotes'] = 'You have used all your votes. Click a vote again to take it back.';
 $string['js_ok'] = 'OK';
 $string['js_online_n'] = 'On the board now ({$a})';
@@ -192,6 +197,7 @@ $string['js_page_duplicate'] = 'Duplicate page';
 $string['js_page_left'] = 'Move left';
 $string['js_page_rename'] = 'Rename page';
 $string['js_page_right'] = 'Move right';
+$string['js_pagegone'] = 'Somebody has deleted this page.';
 $string['js_pages'] = 'Pages';
 $string['js_palette'] = 'Command palette';
 $string['js_palette_placeholder'] = 'Type a command or search the board...';
@@ -228,6 +234,7 @@ $string['js_privatenotes_help'] = 'New notes stay hidden until you reveal them.'
 $string['js_redo'] = 'Redo';
 $string['js_reopen'] = 'Reopen';
 $string['js_replies_n'] = '{$a} replies';
+$string['js_replies_one'] = '1 reply';
 $string['js_reply'] = 'Reply';
 $string['js_reset'] = 'Reset';
 $string['js_resolve'] = 'Mark as resolved';
@@ -237,6 +244,7 @@ $string['js_results_n'] = '{$a} found';
 $string['js_reveal_notes'] = 'Reveal private notes';
 $string['js_reveal_q'] = 'Make every private note on this page visible to everyone?';
 $string['js_revealed_n'] = '{$a} notes revealed.';
+$string['js_revealed_one'] = '1 note revealed.';
 $string['js_route_curved'] = 'Curved';
 $string['js_route_elbow'] = 'Elbow';
 $string['js_route_straight'] = 'Straight';
@@ -278,11 +286,12 @@ $string['js_status_connecting'] = 'Connecting...';
 $string['js_status_denied'] = 'You no longer have access to this board.';
 $string['js_status_offline'] = 'Offline. Changes are kept and will sync when the connection returns.';
 $string['js_status_online'] = 'Connected';
+$string['js_status_signedout'] = 'You are no longer logged in. Log in again in another tab. What you add here is kept until then.';
 $string['js_sticky_hint'] = 'Click the board to place a note. Pick a colour first if you like.';
 $string['js_stroke'] = 'Line colour';
 $string['js_stroke_width'] = 'Line width';
 $string['js_summary'] = 'This page';
-$string['js_summary_text'] = '{$a->items} items, {$a->stickies} sticky notes and {$a->comments} comments.';
+$string['js_summary_text'] = 'Items: {$a->items}, of these sticky notes: {$a->stickies}, comments: {$a->comments}';
 $string['js_summon'] = 'Bring everyone to me';
 $string['js_summoned'] = '{$a} brought everyone to their view.';
 $string['js_summonsent'] = 'Everyone was sent to your view.';
@@ -406,7 +415,7 @@ $string['js_ungroup'] = 'Ungroup';
 $string['js_unlock'] = 'Unlock';
 $string['js_uploading'] = 'Uploading picture...';
 $string['js_version'] = 'Version';
-$string['js_version_info'] = '{$a->ago} ago, {$a->items} items';
+$string['js_version_info'] = '{$a->ago} ago, {$a->items}';
 $string['js_version_name'] = 'Name this version (optional)';
 $string['js_version_restored'] = 'Version restored.';
 $string['js_version_saved'] = 'Version saved.';
@@ -429,6 +438,7 @@ $string['modulename_help'] = 'A shared whiteboard everyone can work on at the sa
 $string['modulenameplural'] = 'Collab Whiteboards';
 $string['needjs'] = 'The whiteboard needs JavaScript. Please turn it on in your browser.';
 $string['nopagepermission'] = 'You do not have permission to do that on this board.';
+$string['pagegone'] = 'This page has been deleted.';
 $string['pagehasothers'] = 'This page holds items of other people, private notes, locked items or versions saved by a teacher. Only a teacher can delete it.';
 $string['pluginadministration'] = 'Whiteboard administration';
 $string['pluginname'] = 'Collab Whiteboard';

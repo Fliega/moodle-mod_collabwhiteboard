@@ -28,7 +28,7 @@ use mod_collabwhiteboard\local\board;
  * Privacy provider: what the whiteboard stores about people and how to export or delete it.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -208,8 +208,7 @@ class provider implements
             ) {
                 $DB->delete_records($table, ['boardid' => $cm->instance]);
             }
-            $DB->set_field('collabwhiteboard', 'rev', 0, ['id' => $cm->instance]);
-            $DB->set_field('collabwhiteboard', 'purgedrev', 0, ['id' => $cm->instance]);
+            board::reload_everywhere((int) $cm->instance);
             get_file_storage()->delete_area_files($context->id, 'mod_collabwhiteboard', 'media');
         }
     }
@@ -279,6 +278,7 @@ class provider implements
                 'id' => $id, 'data' => json_encode($payload), 'elcount' => count($payload->els),
             ]);
         }
+        board::reload_everywhere($boardid);
         foreach (board::user_pictures($context, $boardid, $userid) as $picture) {
             $picture->delete();
         }

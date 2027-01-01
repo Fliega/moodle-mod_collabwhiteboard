@@ -17,7 +17,7 @@
  * Pure geometry helpers: bounds, hit testing, snapping, path simplification, connector anchors.
  *
  * @module     mod_collabwhiteboard/geom
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

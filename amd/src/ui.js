@@ -17,7 +17,7 @@
  * The interface around the canvas: toolbars, page tabs, selection toolbar, text editing, comments and menus.
  *
  * @module     mod_collabwhiteboard/ui
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -26,7 +26,7 @@
 
 /* eslint-disable max-len */
 
-import {h, icon, initials, ink, debounce, webUrl} from 'mod_collabwhiteboard/util';
+import {cut, h, icon, initials, ink, debounce, webUrl} from 'mod_collabwhiteboard/util';
 import * as G from 'mod_collabwhiteboard/geom';
 import {fitFont, measureText, FONTS} from 'mod_collabwhiteboard/draw';
 import {Panels} from 'mod_collabwhiteboard/panels';
@@ -265,12 +265,25 @@ export class UI {
         const el = h('div', {"class": 'cwb-toast cwb-toast-' + kind, text});
         this.toastBox.appendChild(el);
         this.announce(text);
-        setTimeout(() => el.classList.add('cwb-out'), ms);
-        setTimeout(() => el.remove(), ms + 400);
+        if (ms) {
+            setTimeout(() => el.classList.add('cwb-out'), ms);
+            setTimeout(() => el.remove(), ms + 400);
+        }
+        return el;
     }
 
     denied() {
-        this.toast(this.B.set.lk ? this.t('boardlocked') : (this.B.set.em === 2 ? this.t('viewonlyboard') : this.t('cannotedit')), 'warning');
+        const B = this.B;
+        let why = 'cannotedit';
+        if (!B.caps.draw || B.set.em === 2) {
+            why = 'viewonlyboard';
+        }
+        if (B.set.lk) {
+            why = 'boardlocked';
+        } else if (why === 'cannotedit' && B.doc && B.doc.count() >= B.cfg.maxelements) {
+            why = 'boardfull';
+        }
+        this.toast(this.t(why), 'warning');
     }
 
     loaded() {
@@ -296,10 +309,10 @@ export class UI {
         this.statusDot.className = 'cwb-status cwb-status-' + state;
         this.statusDot.setAttribute('aria-label', label);
         this.statusDot.title = label + (detail && state !== 'online' ? ': ' + detail : '');
-        if (state === 'denied') {
-            this.toast(detail || label, 'danger', 8000);
-        }
-        this.root.classList.toggle('cwb-offline', state === 'offline' || state === 'denied');
+        // Nothing is saved in these two states, so the reason stays until it is over.
+        this.stopNote?.remove();
+        this.stopNote = state === 'denied' || state === 'signedout' ? this.toast(detail || label, 'danger', 0) : null;
+        this.root.classList.toggle('cwb-offline', ['offline', 'denied', 'signedout'].includes(state));
     }
 
     // ------------------------------------------------------------------ popovers
@@ -635,6 +648,14 @@ export class UI {
         if (this.redrawMini) {
             this.redrawMini();
         }
+        if (ev.remote && this.editor && !this.B.doc.get(this.editor.id)) {
+            // What the server refuses would be refused again.
+            this.editor.typed = this.editor.typed && !ev.refused;
+            this.finishEdit();
+        }
+        if (ev.remote && this.commentPop) {
+            this.commentRender();
+        }
         this.panels.docChanged(ev);
     }
 
@@ -780,7 +801,7 @@ export class UI {
         const lines = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 40);
         const cols = Math.ceil(Math.sqrt(lines.length));
         const rows = lines.map((l, i) => B.doc.create('sticky', {x: c[0] - 100 + (i % cols) * 220, y: c[1] - 100 + Math.floor(i / cols) * 220, w: 200, h: 200,
-            co: B.style.co, tx: l.slice(0, 400), ff: B.style.ff}));
+            co: B.style.co, tx: cut(l, 400), ff: B.style.ff}));
         B.doc.end();
         B.tools.select(rows.map((r) => r.id));
     }
@@ -897,17 +918,21 @@ export class UI {
         const ta = h('textarea', {"class": 'cwb-editor', rows: 1, spellcheck: 'true', 'aria-label': this.t('edit_text'), maxlength: field === 'tt' ? 120 : 2000});
         ta.value = row.d[field] || '';
         this.layer.appendChild(ta);
-        this.editor = {id: row.id, ta, field, isNew: !(row.d[field]), type: row.t, t0: Date.now()};
+        this.editor = {id: row.id, ta, field, isNew: !(row.d[field]), type: row.t, t0: Date.now(), d: row.d, typed: false};
         B.R.state.editing = row.id;
         B.doc.begin();
         this.editTx = true;
         ta.addEventListener('input', () => {
-            const cur = B.doc.get(row.id);
-            if (!cur) {
+            if (!this.editor || this.editor.ta !== ta) {
                 return;
             }
-            B.doc.patch(row.id, {[field]: ta.value});
+            this.editor.typed = true;
+            const cur = B.doc.patch(row.id, {[field]: ta.value});
+            if (cur) {
+                this.editor.d = cur.d;
+            }
             this.placeEditor();
+            this.showEditor();
         });
         ta.addEventListener('blur', () => {
             if (!this.editor || this.editor.ta !== ta) {
@@ -944,8 +969,25 @@ export class UI {
             }
         });
         this.placeEditor();
-        ta.focus();
+        this.showEditor();
+        ta.focus({preventScroll: true});
         ta.select();
+    }
+
+    /**
+     * Moves the board so far that the field in which somebody writes lies inside of it. The browser would scroll the whole board
+     * instead, with all tools and messages, and nothing would bring them back.
+     */
+    showEditor() {
+        const {R} = this.B;
+        const {style} = this.editor.ta;
+        const shift = (start, size, room) => Math.min(start - 12, Math.max(0, start + Math.min(size, room - 24) + 12 - room));
+        const dx = shift(parseFloat(style.left), parseFloat(style.width), R.w);
+        const dy = shift(parseFloat(style.top), parseFloat(style.height), R.h);
+        if (dx || dy) {
+            this.B.setView(R.view.x + dx / R.view.z, R.view.y + dy / R.view.z, R.view.z);
+            this.placeEditor();
+        }
     }
 
     placeEditor() {
@@ -1008,8 +1050,6 @@ export class UI {
                 ta.style.textAlign = 'left';
             }
         }
-        const rect = this.root.getBoundingClientRect();
-        void rect;
         ta.style.left = sx + 'px';
         ta.style.top = sy + 'px';
         ta.style.width = sw + 'px';
@@ -1031,11 +1071,29 @@ export class UI {
             const row = B.doc.get(e.id);
             if (row && e.type === 'text' && !String(row.d.tx || '').trim()) {
                 B.doc.remove(e.id);
+            } else if (!row && !B.doc.pending.has(e.id)) {
+                this.keepText(e);
             }
             B.doc.end();
         }
         B.R.invalidate();
         this.selectionChanged();
+    }
+
+    /**
+     * Somebody else has removed the item while its text was being written. The text goes into a new one.
+     *
+     * @param {Object} e The editor that was closed.
+     */
+    keepText(e) {
+        const B = this.B;
+        if (!e.typed || !e.ta.value.trim() || !B.canCreate(e.type)) {
+            return;
+        }
+        const row = B.doc.create(e.type, Object.assign({}, e.d, {[e.field]: e.ta.value}));
+        B.R.state.selection.clear();
+        B.R.state.selection.add(row.id);
+        this.toast(this.t('kept_note'), 'warning', 8000);
     }
 
     // ------------------------------------------------------------------ comments
@@ -1050,17 +1108,18 @@ export class UI {
         const t = this.t;
         const el = h('div', {"class": 'cwb-comment cwb-card', role: 'dialog', 'aria-label': t('comment')});
         this.layer.appendChild(el);
-        this.commentPop = {id, el, isNew};
+        // One field for the whole life of the window, so that a reply stays while others write.
+        const ta = h('textarea', {"class": 'form-control form-control-sm', rows: 2, placeholder: t('comment_placeholder'), maxlength: 2000, 'aria-label': t('comment')});
+        this.commentPop = {id, el, isNew, ta, d: row.d};
         const render = () => {
             const r = B.doc.get(id);
             if (!r) {
-                this.closeCommentPop();
+                this.keepComment();
                 return;
             }
             const author = (B.users[r.u] || {n: '?'}).n;
             const mine = B.can(r);
             const replies = (B.doc.derived().replies.get(id) || []).slice().sort((a, b) => a.z - b.z);
-            const ta = h('textarea', {"class": 'form-control form-control-sm', rows: 2, placeholder: t('comment_placeholder'), maxlength: 2000, 'aria-label': t('comment')});
             const send = () => {
                 const v = ta.value.trim();
                 if (!v) {
@@ -1073,10 +1132,11 @@ export class UI {
                     B.doc.create('reply', {pa: id, tx: v});
                 }
                 B.doc.end();
+                ta.value = '';
                 this.commentPop.isNew = false;
                 render();
             };
-            ta.addEventListener('keydown', (e) => {
+            ta.onkeydown = (e) => {
                 e.stopPropagation();
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
                     e.preventDefault();
@@ -1084,7 +1144,7 @@ export class UI {
                 } else if (e.key === 'Escape') {
                     this.closeCommentPop();
                 }
-            });
+            };
             const post = (name, time, text) => h('div', {"class": 'cwb-cpost'}, [
                 h('div', {"class": 'cwb-chead'}, [h('strong', {text: name}), h('span', {"class": 'text-muted small', text: time})]),
                 h('div', {"class": 'cwb-ctext', text}),
@@ -1118,14 +1178,45 @@ export class UI {
                 kids.push(ta);
                 kids.push(h('div', {"class": 'cwb-cfoot'}, [h('button', {type: 'button', "class": 'btn btn-sm btn-primary', onclick: send, text: r.d.tx ? t('reply') : t('post')})]));
             }
+            // Moving the field takes the cursor away.
+            const place = document.activeElement === ta ? [ta.selectionStart, ta.selectionEnd] : null;
             el.replaceChildren(...kids);
             this.placeComment();
-            if (B.canCreate('reply')) {
+            if (place) {
                 ta.focus();
+                ta.setSelectionRange(...place);
             }
         };
-        this.commentRender = render;
+        const state = () => JSON.stringify([B.doc.get(id)?.d, B.doc.derived().replies.get(id)?.map((reply) => [reply.id, reply.d.tx]), B.canCreate('reply')]);
+        let shown = state();
+        this.commentRender = () => {
+            if (state() !== shown) {
+                shown = state();
+                render();
+            }
+        };
         render();
+        if (B.canCreate('reply')) {
+            ta.focus();
+        }
+    }
+
+    /**
+     * Somebody else has removed the comment that is open. A reply that was being written becomes a comment of its own.
+     */
+    keepComment() {
+        const c = this.commentPop;
+        const B = this.B;
+        const text = c.ta.value;
+        const gone = !B.doc.pending.has(c.id);
+        this.closeCommentPop();
+        if (gone && text.trim() && B.canCreate('comment')) {
+            B.doc.begin();
+            const row = B.doc.create('comment', {x: c.d.x, y: c.d.y, tx: text});
+            B.doc.end();
+            B.tools.select([row.id]);
+            this.toast(this.t('kept_note'), 'warning', 8000);
+        }
     }
 
     placeComment() {

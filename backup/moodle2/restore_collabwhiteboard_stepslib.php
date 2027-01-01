@@ -18,7 +18,7 @@
  * Restore structure.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -30,13 +30,15 @@ use mod_collabwhiteboard\local\rules;
  * Restores a board.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_collabwhiteboard_activity_structure_step extends restore_activity_structure_step {
     /** @var int Id of the restored board. */
     protected $newboardid = 0;
+    /** @var int Number of restored elements. */
+    protected $restored = 0;
 
     /**
      * Defines the paths to restore.
@@ -100,7 +102,7 @@ class restore_collabwhiteboard_activity_structure_step extends restore_activity_
     }
 
     /**
-     * Restores an element. Everything gets revision 1 so clients that load the board see it all.
+     * Restores an element. As when people draw, one revision holds a limited number, and browsers load them in parts.
      *
      * @param array $data Data.
      */
@@ -131,7 +133,7 @@ class restore_collabwhiteboard_activity_structure_step extends restore_activity_
                 return;
             }
         }
-        $data->rev = 1;
+        $data->rev = 1 + intdiv($this->restored++, rules::MAX_OPS);
         $DB->insert_record('collabwhiteboard_el', $data);
     }
 
@@ -140,8 +142,9 @@ class restore_collabwhiteboard_activity_structure_step extends restore_activity_
      */
     protected function after_execute() {
         global $DB;
-        if ($this->newboardid && $DB->record_exists('collabwhiteboard_el', ['boardid' => $this->newboardid])) {
-            $DB->set_field('collabwhiteboard', 'rev', 1, ['id' => $this->newboardid]);
+        if ($this->newboardid && $this->restored) {
+            $rev = 1 + intdiv($this->restored - 1, rules::MAX_OPS);
+            $DB->set_field('collabwhiteboard', 'rev', $rev, ['id' => $this->newboardid]);
         }
         $this->add_related_files('mod_collabwhiteboard', 'intro', null);
         $this->add_related_files('mod_collabwhiteboard', 'media', 'collabwhiteboard');

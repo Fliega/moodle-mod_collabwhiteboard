@@ -20,7 +20,7 @@ namespace mod_collabwhiteboard\local;
  * Pure rules for the board. Nothing in here touches the database, so it is cheap to test.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -332,6 +332,16 @@ class rules {
     }
 
     /**
+     * A place on the board.
+     *
+     * @param int|float|string $value Number as sent.
+     * @return float
+     */
+    private static function coordinate($value): float {
+        return round(max(-1000000.0, min(1000000.0, (float) $value)), 1);
+    }
+
+    /**
      * Cleans the presence data a client sends.
      *
      * @param mixed $presence Raw presence.
@@ -344,7 +354,7 @@ class rules {
         $out = [];
         foreach (['x', 'y'] as $key) {
             if (isset($presence[$key]) && is_numeric($presence[$key])) {
-                $out[$key] = round(max(-1000000, min(1000000, (float) $presence[$key])), 1);
+                $out[$key] = self::coordinate($presence[$key]);
             }
         }
         if (isset($presence['tool']) && is_string($presence['tool']) && preg_match('/^[a-z]{1,12}$/', $presence['tool'])) {
@@ -370,7 +380,7 @@ class rules {
                     is_array($sample) && count($sample) === 3 && is_numeric($sample[0]) && is_numeric($sample[1]) &&
                         is_numeric($sample[2])
                 ) {
-                    $trail[] = [(int) $sample[0], round((float) $sample[1], 1), round((float) $sample[2], 1)];
+                    $trail[] = [(int) $sample[0], self::coordinate($sample[1]), self::coordinate($sample[2])];
                 }
             }
             $out['trail'] = $trail;
@@ -399,7 +409,7 @@ class rules {
         }
         foreach (['x', 'y'] as $key) {
             if (isset($source[$key]) && is_numeric($source[$key])) {
-                $data[$key] = round((float) $source[$key], 1);
+                $data[$key] = self::coordinate($source[$key]);
             }
         }
         if ($event['t'] === 'laser' && isset($source['pts']) && is_array($source['pts'])) {
@@ -409,7 +419,7 @@ class rules {
                     is_array($sample) && count($sample) === 3 && is_numeric($sample[0]) && is_numeric($sample[1]) &&
                         is_numeric($sample[2])
                 ) {
-                    $pts[] = [(int) $sample[0], round((float) $sample[1], 1), round((float) $sample[2], 1)];
+                    $pts[] = [(int) $sample[0], self::coordinate($sample[1]), self::coordinate($sample[2])];
                 }
             }
             $data['pts'] = $pts;

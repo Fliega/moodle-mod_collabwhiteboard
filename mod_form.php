@@ -18,7 +18,7 @@
  * The settings form of the activity.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,7 +31,7 @@ require_once($CFG->dirroot . '/course/moodleform_mod.php');
  * Settings form of the activity.
  *
  * @package    mod_collabwhiteboard
- * @author     Fliega (https://github.com/Fliega)
+ * @author     Fliega (http://fliega.com)
  * @copyright  2026 Fliega
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -99,22 +99,24 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
      */
     public function add_completion_rules() {
         $mform = $this->_form;
+        // The default completion settings of a course show this form several times, each with its own suffix.
+        $suffix = $this->get_suffix();
         $group = [];
-        $group[] = $mform->createElement('checkbox', 'completionelementsenabled', '', get_string(
+        $group[] = $mform->createElement('checkbox', 'completionelementsenabled' . $suffix, '', get_string(
             'completionelements',
             'mod_collabwhiteboard'
         ));
-        $group[] = $mform->createElement('text', 'completionelements', '', ['size' => 3]);
-        $mform->setType('completionelements', PARAM_INT);
+        $group[] = $mform->createElement('text', 'completionelements' . $suffix, '', ['size' => 3]);
+        $mform->setType('completionelements' . $suffix, PARAM_INT);
         $mform->addGroup(
             $group,
-            'completionelementsgroup',
+            'completionelementsgroup' . $suffix,
             get_string('completionelementsgroup', 'mod_collabwhiteboard'),
             [' '],
             false
         );
-        $mform->disabledIf('completionelements', 'completionelementsenabled', 'notchecked');
-        return ['completionelementsgroup'];
+        $mform->disabledIf('completionelements' . $suffix, 'completionelementsenabled' . $suffix, 'notchecked');
+        return ['completionelementsgroup' . $suffix];
     }
 
     /**
@@ -124,7 +126,8 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
      * @return bool
      */
     public function completion_rule_enabled($data) {
-        return !empty($data['completionelementsenabled']) && $data['completionelements'] != 0;
+        $suffix = $this->get_suffix();
+        return !empty($data['completionelementsenabled' . $suffix]) && (int) $data['completionelements' . $suffix] > 0;
     }
 
     /**
@@ -134,9 +137,10 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
      */
     public function data_preprocessing(&$defaultvalues) {
         parent::data_preprocessing($defaultvalues);
-        $defaultvalues['completionelementsenabled'] = !empty($defaultvalues['completionelements']) ? 1 : 0;
-        if (empty($defaultvalues['completionelements'])) {
-            $defaultvalues['completionelements'] = 1;
+        $suffix = $this->get_suffix();
+        $defaultvalues['completionelementsenabled' . $suffix] = !empty($defaultvalues['completionelements' . $suffix]) ? 1 : 0;
+        if (empty($defaultvalues['completionelements' . $suffix])) {
+            $defaultvalues['completionelements' . $suffix] = 1;
         }
     }
 
@@ -147,8 +151,9 @@ class mod_collabwhiteboard_mod_form extends moodleform_mod {
      */
     public function data_postprocessing($data) {
         parent::data_postprocessing($data);
-        if (!empty($data->completionunlocked) && empty($data->completionelementsenabled)) {
-            $data->completionelements = 0;
+        $suffix = $this->get_suffix();
+        if (!empty($data->completionunlocked) && empty($data->{'completionelementsenabled' . $suffix})) {
+            $data->{'completionelements' . $suffix} = 0;
         }
     }
 }
