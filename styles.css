@@ -1,3 +1,9 @@
+/**
+ * @package    mod_collabwhiteboard
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 /* The validator does not know min(), max() and clamp(). */
 /* stylelint-disable csstree/validator */
 /*
